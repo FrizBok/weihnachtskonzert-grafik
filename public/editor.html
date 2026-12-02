@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafik-Editor – Thommys Weihnachtskonzert</title>
+<link rel="stylesheet" href="grafik.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="mark"><b>THOMMYS</b><span>Weihnachtskonzert</span><em>Grafik-Editor</em></div>
+    <div class="status" id="saveStatus"><span class="dot ok"></span><span>Gespeichert</span></div>
+    <div class="status" id="connStatus"><span class="dot"></span><span>Verbinde …</span></div>
+    <button class="btn ghost sm" id="btnExport" title="Alle Grafiken und Einstellungen als Datei sichern">Exportieren</button>
+    <label class="btn ghost sm" title="Gesicherte Datei laden (ersetzt alles)">Importieren<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+    <span class="confirm" id="importConfirm">Alles ersetzen? <button class="btn danger sm" id="importYes">Ja, ersetzen</button><button class="btn ghost sm" id="importNo">Abbrechen</button></span>
+  </header>
+
+  <main>
+    <!-- ===== list ===== -->
+    <section class="col-list">
+      <div class="list-tools">
+        <select id="newType" aria-label="Typ der neuen Grafik"></select>
+        <button class="btn sm" id="btnNew">+ Neu</button>
+      </div>
+      <div id="list"></div>
+      <p class="hint">Stream-Deck-Tasten sprechen Grafiken über ihr Kürzel an (siehe rechts „Stream Deck“). So bleiben sie richtig, auch wenn du die Reihenfolge änderst.</p>
+    </section>
+
+    <!-- ===== preview + form ===== -->
+    <section class="col-edit">
+      <div>
+        <div class="preview-head">
+          <h2>Vorschau</h2>
+          <div class="seg" id="bgSeg" role="group" aria-label="Hintergrund der Vorschau">
+            <button data-bg="plakat" class="is-on">Plakat</button><button data-bg="schach">Transparent</button><button data-bg="schwarz">Schwarz</button>
+          </div>
+          <button class="btn ghost sm toggle" id="btnSafe" title="Title-Safe-Rahmen ein/aus">Safe-Area</button>
+          <button class="btn sm" id="btnPlay">▶ Animation</button>
+        </div>
+        <div class="screen bg-plakat" id="screen" style="margin-top:10px"><div class="safe"></div></div>
+        <div class="warnline" id="warn"></div>
+      </div>
+
+      <div class="card" id="formCard"></div>
+    </section>
+
+    <!-- ===== on air ===== -->
+    <section class="col-live">
+      <h2>Sendung</h2>
+      <div class="monitor" id="monitor"><span class="tag" id="monTag">PROGRAMM</span><iframe id="monFrame" src="ausgabe.html?monitor" title="Programm-Monitor" tabindex="-1"></iframe></div>
+      <div class="onair-line" id="onairLine">Nichts eingeblendet</div>
+      <div class="live-btns">
+        <button class="btn take" id="btnTake" title="Strg + Enter">Einblenden</button>
+        <button class="btn off" id="btnOff" title="Esc">Ausblenden</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost toggle" id="btnBug" style="flex:1">Logo-Ecke</button>
+      </div>
+
+      <h3>Spendenstand</h3>
+      <div class="betrag" id="betragGross">–</div>
+      <div class="bar-mini"><i id="betragBar"></i></div>
+      <div class="betrag-sub" id="betragSub"></div>
+      <div class="inline">
+        <input type="text" id="inBetrag" inputmode="decimal" placeholder="z. B. 12480" aria-label="Neuer Spendenstand in Euro">
+        <button class="btn primary" id="btnBetrag">Setzen</button>
+      </div>
+      <div class="quick" id="quick"></div>
+      <p class="hint" id="quelleHinweis"></p>
+
+      <details id="detSpenden" open>
+        <summary>Spenden-Einstellungen</summary>
+        <div class="stack">
+          <label class="f">Spendenlink (für den QR-Code)<input type="url" id="sLink" placeholder="https://…"></label>
+          <label class="f">Link als Text (kurz, optional)<input type="text" id="sLinkAnzeige" placeholder="z. B. kindertraeume.de/spenden"></label>
+          <label class="f">Spendenziel in €<input type="number" id="sZiel" min="0" step="100"></label>
+          <label class="f">Zusatzbetrag in € (z. B. Spendendose vor Ort)<input type="number" id="sZusatz" min="0" step="10"></label>
+          <p class="hint">Den QR-Code vor der Sendung mit dem Handy testen. Änderungen hier mit „Speichern“ übernehmen.</p>
+        </div>
+      </details>
+
+      <details id="detQuelle">
+        <summary>Automatischer Spendenstand</summary>
+        <div class="stack">
+          <label class="f">Quelle
+            <select id="qArt">
+              <option value="manuell">Manuell (eintippen)</option>
+              <option value="paypal">PayPal-Spendenaktion</option>
+              <option value="betterplace">betterplace.org</option>
+              <option value="json">Eigene JSON-Adresse</option>
+            </select>
+          </label>
+          <div class="stack" id="qPaypal">
+            <label class="f">Link der Spendenaktion<input type="url" id="qPaypalUrl" placeholder="https://www.paypal.com/pools/c/…" spellcheck="false"></label>
+            <label class="check"><input type="checkbox" id="qZielUebernehmen">Spendenziel von PayPal übernehmen</label>
+            <div class="row"><button class="btn ghost sm" id="btnPaypalQr">Link auch für den QR-Code nutzen</button></div>
+            <p class="hint">Liest den öffentlichen Stand der Spendenaktion etwa einmal pro Minute. Das ist keine offizielle PayPal-Schnittstelle: Ändert PayPal die Seite, erscheint unten ein Fehler, dann den Betrag von Hand eintragen.</p>
+          </div>
+          <div class="stack" id="qBetterplace">
+            <label class="f">Art<select id="qBpTyp"><option value="fundraising_event">Spendenaktion</option><option value="project">Projekt</option></select></label>
+            <label class="f">ID (Zahl aus der betterplace-Adresse)<input type="text" id="qBpId" inputmode="numeric" placeholder="z. B. 47110"></label>
+          </div>
+          <div class="stack" id="qJson">
+            <label class="f">Adresse (liefert JSON)<input type="url" id="qUrl" placeholder="https://…"></label>
+            <label class="f">Pfad zum Betrag<input type="text" id="qPfad" placeholder="z. B. data.total"></label>
+            <label class="f">Faktor (0.01, wenn der Wert in Cent kommt)<input type="number" id="qFaktor" step="any"></label>
+          </div>
+          <label class="f" id="qIntervallWrap">Abruf alle … Sekunden<input type="number" id="qIntervall" min="10" step="5"></label>
+          <div class="row"><button class="btn sm" id="btnTest">Verbindung testen</button><button class="btn ghost sm" id="btnJetzt">Jetzt abrufen</button></div>
+          <div class="src-status" id="srcStatus">Manuell</div>
+          <p class="hint">Andere Programme können den Stand auch selbst senden: <code class="url" data-copy>/api/spendenstand?betrag=12480</code> oder <code class="url" data-copy>/api/spendenstand?plus=50</code></p>
+        </div>
+      </details>
+
+      <details id="detCompanion">
+        <summary>Stream Deck (Companion)</summary>
+        <div class="stack">
+          <p class="hint">In Companion eine Verbindung <b>Generic HTTP</b> anlegen, Basis-Adresse <code class="url inline" data-copy id="compBase"></code>. Pro Taste eine Aktion <b>GET</b> mit dem Pfad aus der Liste.</p>
+          <div class="comp-list" id="compList"></div>
+          <h3>Rote Taste, wenn live</h3>
+          <label class="check"><input type="checkbox" id="cAktiv">Zustand an Companion melden</label>
+          <label class="f">Companion-Adresse (Rechner:Port)<input type="text" id="cAdresse" placeholder="127.0.0.1:8000"></label>
+          <div class="row"><button class="btn sm" id="btnCompTest">Verbindung testen</button></div>
+          <div class="src-status" id="compStatus">Aus</div>
+          <p class="hint">In Companion unter <b>Variables → Custom Variables</b> einmalig <span class="kbd">wk_live</span> und <span class="kbd">wk_logo</span> anlegen. Feedback je Taste: <b>internal: Variable: Check value</b>, Variable <span class="kbd">$(custom:wk_live)</span> gleich dem Kürzel, Hintergrund rot. Änderungen hier mit „Speichern“ übernehmen.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>OBS</summary>
+        <div class="stack">
+          <p class="hint">Browser-Quelle, Breite 1920, Höhe 1080, diese Adresse:</p>
+          <code class="url" data-copy id="obsUrl"></code>
+          <p class="hint">Tasten im Editor: <span class="kbd">Strg+S</span> speichern · <span class="kbd">Strg+Enter</span> einblenden · <span class="kbd">Esc</span> ausblenden</p>
+        </div>
+      </details>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="qrcode.js"></script>
+<script src="render.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

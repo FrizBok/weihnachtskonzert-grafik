@@ -1,0 +1,34 @@
+## Weihnachtskonzert Grafik
+
+Steuert den Grafik-Editor von Thommys Weihnachtskonzert (Bauchbinden und Vollbild-Grafiken in OBS).
+
+### Einrichten
+
+1. Den Grafik-Server starten (`start.bat` bzw. `start.command`).
+2. Hier **Rechner (IP)** und **Port** eintragen. Läuft alles auf einem Rechner: `127.0.0.1` und `8080`.
+3. Läuft der Grafik-Server auf einem anderen Rechner, muss er mit `HOST=0.0.0.0` gestartet werden (siehe README).
+
+### Tasten
+
+Unter **Presets** stehen immer die aktuellen Grafiken aus dem Editor:
+
+- **Bauchbinden** und **Vollbild-Grafiken**: eine Taste pro Grafik. Drücken blendet ein, nochmal drücken blendet aus. Solange die Grafik live ist, ist die Taste rot.
+- **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), Anzeige „was ist live?“ und Spendenstand.
+
+Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon belegt sind, ändert sich der Name von selbst mit.
+
+### Aktionen
+
+- **Grafik einblenden / umschalten**: Grafik wählen, Verhalten „Umschalten“ oder „Nur einblenden“
+- **Alles ausblenden**
+- **Logo-Ecke**: Umschalten, Einblenden oder Ausblenden
+
+### Feedbacks
+
+- **Grafik ist live**: für eine bestimmte Grafik
+- **Irgendeine Grafik ist live**: optional nur Bauchbinden oder nur Vollbilder
+- **Logo-Ecke ist an**
+
+### Variablen
+
+`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.

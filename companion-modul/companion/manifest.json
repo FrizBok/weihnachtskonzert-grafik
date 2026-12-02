@@ -1,0 +1,27 @@
+{
+	"$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+	"type": "connection",
+	"id": "weihnachtskonzert-grafik",
+	"name": "Weihnachtskonzert Grafik",
+	"shortname": "wk-grafik",
+	"description": "Bauchbinden und Vollbild-Grafiken des Weihnachtskonzert-Grafik-Editors live steuern",
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": "git+https://github.com/example/weihnachtskonzert-grafik.git",
+	"bugs": "https://github.com/example/weihnachtskonzert-grafik/issues",
+	"maintainers": [
+		{
+			"name": "Weihnachtskonzert Grafik"
+		}
+	],
+	"runtime": {
+		"type": "node22",
+		"api": "nodejs-ipc",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../src/main.js"
+	},
+	"legacyIds": [],
+	"manufacturer": "Weihnachtskonzert",
+	"products": ["Grafik-Editor"],
+	"keywords": ["Bauchbinde", "Lower Third", "Grafik", "OBS"]
+}

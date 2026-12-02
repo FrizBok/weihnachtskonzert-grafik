@@ -1,0 +1,11 @@
+{
+  "name": "weihnachtskonzert-grafik",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bauchbinden- und Vollbild-Editor für Thommys Weihnachtskonzert (OBS Browser-Quelle)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

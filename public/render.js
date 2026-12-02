@@ -1,0 +1,177 @@
+/* Shared renderer for editor preview and OBS output.
+   WK.build(grafik, einstellungen) → HTMLElement inside a 1920×1080 .wk-stage. */
+(function (global) {
+  'use strict';
+
+  const TYPEN = {
+    person:   { gruppe: 'bauchbinde', label: 'Person',        felder: [['name', 'Name'], ['rolle', 'Rolle (max. 5 Wörter)']] },
+    titel:    { gruppe: 'bauchbinde', label: 'Titel / Lied',  felder: [['kicker', 'Kicker (Schreibschrift)'], ['titel', 'Titel'], ['info', 'Info-Zeile']] },
+    opener:   { gruppe: 'bauchbinde', label: 'Opener',        felder: [['oben', 'Wortmarke oben'], ['script', 'Schreibschrift'], ['unten', 'Unterzeile']] },
+    spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool']] },
+    'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+    'fs-stand':{ gruppe: 'vollbild', label: 'Vollbild Spendenstand', felder: [['kicker', 'Kicker'], ['titel', 'Überschrift'], ['text', 'Zeile unter dem Betrag'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+    'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+    'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+  };
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const fmt = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+  /** 12480 → "12.480 €" (design system: thousands dot, space before €) */
+  const euro = (n) => fmt.format(Math.round(Number(n) || 0)) + ' €';
+
+  function stand(e) {
+    const s = (e && e.spenden) || {};
+    const gesamt = (Number(s.betrag) || 0) + (Number(s.zusatz) || 0);
+    const ziel = Number(s.ziel) || 0;
+    return { gesamt, ziel, prozent: ziel > 0 ? Math.min(100, (gesamt / ziel) * 100) : 0 };
+  }
+
+  function drawQR(cv, text, modul) {
+    const q = global.qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), s = modul || 8, rand = 0;
+    cv.width = cv.height = n * s + rand * 2;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#0a1430';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect(rand + x * s, rand + y * s, s, s);
+  }
+
+  const deco = () => `<span class="line top"></span><span class="line bot"></span>
+    <span class="spark" style="right:34px;top:-11px"></span>
+    <span class="spark" style="right:120px;bottom:-11px;animation-delay:1.4s"></span>
+    <div class="dots">${Array.from({ length: 9 }, (_, i) => `<i style="left:${15 + i * 9}%;bottom:${10 + (i * 37) % 60}%;animation-delay:${(i * 0.7) % 6}s"></i>`).join('')}</div>`;
+
+  function bauchbinde(g, e) {
+    const f = g.felder || {}, el = document.createElement('div');
+    el.className = 'lt ' + ({ opener: 'event', spende: 'donate' }[g.typ] || '');
+    let inner = '';
+    if (g.typ === 'person') inner = `<div class="txt"><div class="name goldtext">${esc(f.name)}</div><div class="role">${esc(f.rolle)}</div></div>`;
+    if (g.typ === 'titel') inner = `<div class="txt"><div class="kicker">${esc(f.kicker)}</div><div class="title goldtext">${esc(f.titel)}</div><div class="sub">${esc(f.info)}</div></div>`;
+    if (g.typ === 'opener') inner = `<div class="txt"><div class="ev-top goldtext">${esc(f.oben)}</div><div class="ev-script">${esc(f.script)}</div><div class="ev-sub">${esc(f.unten)}</div></div>`;
+    if (g.typ === 'spende') {
+      const link = e.spenden.link;
+      inner = (f.zeigeQR && link ? `<div class="qr"><canvas data-qr></canvas></div>` : '') +
+        `<div class="txt"><div class="kicker">${esc(f.kicker)}</div><div class="title goldtext">${esc(f.titel)}</div>` +
+        (f.zeigeStand ? `<div class="amount goldtext">Bisher gespendet: <span data-betrag>${euro(stand(e).gesamt)}</span></div>` : `<div class="sub">${esc(f.info)}</div>`) + '</div>';
+    }
+    el.innerHTML = `<div class="bar"></div><div class="panel">${deco()}${inner}</div>`;
+    return el;
+  }
+
+  // ----- fullscreen helpers -----
+  // Adds the staggered rise-in animation (delay d seconds) to an element string starting with <div class="…">
+  const r = (d, html) => html.replace(/^<div class="/, `<div style="--d:${d}s" class="rise `);
+  const qrTile = (e, groesse, d) => e.spenden.link
+    ? r(d, `<div class="fs-qr ${groesse}"><canvas data-qr></canvas></div>`)
+    : r(d, `<div class="fs-noqr">QR-Code erscheint, sobald der Spendenlink in den Einstellungen eingetragen ist.</div>`);
+  const linkText = (e) => esc(e.spenden.linkAnzeige || (e.spenden.link || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''));
+  function zielBlock(e, groesse, d) {
+    const s = stand(e);
+    if (!s.ziel) return '';
+    return r(d, `<div class="fs-goal ${groesse}"><div class="fs-track"><div class="fs-fill" data-fill></div></div>
+      <div class="fs-goal-row"><span><b data-prozent>${Math.floor(s.prozent)} %</b> erreicht</span><span>Ziel ${euro(s.ziel)}</span></div></div>`);
+  }
+
+  function vollbild(g, e) {
+    const f = g.felder || {}, el = document.createElement('div');
+    el.className = 'fs fs--' + g.typ;
+    const bg = f.hintergrund === 'plakat' ? 'plakat' : 'nacht';
+    let body = '';
+    const s = stand(e);
+
+    if (g.typ === 'fs-qr') {
+      body = `${qrTile(e, '', 0.45)}
+        <div class="fs-col left">
+          ${r(0.6, `<div class="fs-kicker">${esc(f.kicker)}</div>`)}
+          ${r(0.75, `<div class="fs-title m goldtext">${esc(f.titel)}</div>`)}
+          ${r(0.9, `<div class="fs-text">${esc(f.text)}</div>`)}
+          ${f.zeigeLink && e.spenden.link ? r(1.05, `<div class="fs-link">${linkText(e)}</div>`) : ''}
+        </div>`;
+    }
+    if (g.typ === 'fs-stand') {
+      body = `<div class="fs-col">
+          ${r(0.45, `<div class="fs-kicker">${esc(f.kicker)}</div>`)}
+          ${r(0.6, `<div class="fs-label goldtext">${esc(f.titel)}</div>`)}
+          ${r(0.75, `<div class="fs-amount goldtext" data-betrag>${euro(s.gesamt)}</div>`)}
+          ${r(0.9, `<div class="fs-text">${esc(f.text)}</div>`)}
+          ${f.zeigeZiel ? zielBlock(e, '', 1.05) : ''}
+        </div>`;
+    }
+    if (g.typ === 'fs-kombi') {
+      body = `<div class="fs-col">${qrTile(e, 'm', 0.45)}${f.zeigeLink && e.spenden.link ? r(0.6, `<div class="fs-qr-hint">${linkText(e)}</div>`) : ''}</div>
+        <div class="fs-col left">
+          ${r(0.6, `<div class="fs-kicker">${esc(f.kicker)}</div>`)}
+          ${r(0.75, `<div class="fs-title m goldtext">${esc(f.titel)}</div>`)}
+          ${r(0.9, `<div class="fs-text tight">${esc(f.text)}</div>`)}
+          ${r(1.0, `<div class="fs-amount m goldtext gap" data-betrag>${euro(s.gesamt)}</div>`)}
+          ${r(1.05, `<div class="fs-text after">bisher gespendet</div>`)}
+          ${f.zeigeZiel ? zielBlock(e, 'm', 1.15) : ''}
+        </div>`;
+    }
+    if (g.typ === 'fs-pause' || g.typ === 'fs-ende') {
+      const qr = f.zeigeQR && e.spenden.link;
+      const extras = (qr || f.zeigeStand) ? `<div class="fs-extras">
+          ${qr ? r(1.0, `<div class="fs-qr s"><canvas data-qr></canvas></div>`) : ''}
+          ${f.zeigeStand ? `<div class="fs-col">${r(1.1, `<div class="fs-text flat">Bisher gespendet</div>`)}${r(1.2, `<div class="fs-amount s goldtext" data-betrag>${euro(s.gesamt)}</div>`)}${qr && e.spenden.link ? r(1.3, `<div class="fs-text hint">${linkText(e)}</div>`) : ''}</div>` : ''}
+        </div>` : '';
+      body = `<div class="fs-col">
+          ${r(0.45, `<div class="fs-kicker">${esc(f.kicker)}</div>`)}
+          ${r(0.6, `<div class="fs-title goldtext">${esc(f.titel)}</div>`)}
+          ${r(0.75, `<div class="fs-text">${esc(f.text)}</div>`)}
+          ${extras}
+        </div>`;
+    }
+
+    el.innerHTML = `<div class="fs-bg ${bg}"></div>${bg === 'plakat' ? '<div class="fs-veil"></div>' : ''}
+      <div class="dots">${Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + i * 10.5}%;bottom:${6 + (i * 29) % 40}%;animation-delay:${(i * 1.1) % 9}s"></i>`).join('')}</div>
+      <span class="spark" style="left:300px;top:203px"></span>
+      <span class="spark" style="right:300px;bottom:139px;animation-delay:1.6s"></span>
+      <span class="fs-rule top"></span><span class="fs-rule bot"></span>
+      <div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div>
+      <div class="fs-body">${body}</div>
+      <div class="fs-foot rise" style="--d:1.2s">Benefiz-Gala · Löwenbräukeller München · 13.12.2026</div>`;
+    return el;
+  }
+
+  /** After the element is in the DOM: draw QR codes and set progress bar width. */
+  function fertigstellen(el, e, fuellVerzoegerung) {
+    el.querySelectorAll('canvas[data-qr]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10); } catch (err) { console.error('QR', err); } });
+    const s = stand(e);
+    const fuellen = () => el.querySelectorAll('[data-fill]').forEach((f) => { f.style.width = s.prozent + '%'; });
+    if (fuellVerzoegerung) setTimeout(fuellen, fuellVerzoegerung); else fuellen();
+  }
+
+  function build(g, e) {
+    const t = TYPEN[g.typ];
+    if (!t) { const d = document.createElement('div'); return d; }
+    return t.gruppe === 'vollbild' ? vollbild(g, e) : bauchbinde(g, e);
+  }
+
+  /** Update donation figures in place; counts up from the shown value. */
+  function aktualisiereStand(el, e, animiert) {
+    const s = stand(e);
+    el.querySelectorAll('[data-betrag]').forEach((n) => {
+      const von = Number(n.dataset.wert ?? s.gesamt);
+      n.dataset.wert = s.gesamt;
+      if (!animiert || von === s.gesamt) { n.textContent = euro(s.gesamt); return; }
+      // timer-based (not requestAnimationFrame) so it also finishes in hidden/throttled browser sources
+      const t0 = Date.now(), dauer = 1800, ziel = String(s.gesamt);
+      const iv = setInterval(() => {
+        if (n.dataset.wert !== ziel) { clearInterval(iv); return; }
+        const p = Math.min(1, (Date.now() - t0) / dauer), k = 1 - Math.pow(1 - p, 3);
+        n.textContent = euro(von + (s.gesamt - von) * k);
+        if (p >= 1) clearInterval(iv);
+      }, 33);
+    });
+    el.querySelectorAll('[data-fill]').forEach((f) => { f.style.width = s.prozent + '%'; });
+    el.querySelectorAll('[data-prozent]').forEach((p) => { p.textContent = Math.floor(s.prozent) + ' %'; });
+  }
+
+  function markiereWerte(el, e) {
+    const s = stand(e);
+    el.querySelectorAll('[data-betrag]').forEach((n) => { n.dataset.wert = s.gesamt; });
+  }
+
+  global.WK = { TYPEN, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc };
+})(window);

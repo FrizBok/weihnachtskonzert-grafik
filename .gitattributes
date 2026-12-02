@@ -1,0 +1,5 @@
+# Line endings: scripts must keep the format their OS expects
+*.command text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

@@ -1,0 +1,10 @@
+daten.json
+daten.backup.json
+daten.json.tmp
+node_modules/
+
+.node*/
+*.zip
+companion-modul/node_modules/
+companion-modul/pkg/
+.claude/

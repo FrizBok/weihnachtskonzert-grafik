@@ -1,0 +1,178 @@
+/* Thommys Weihnachtskonzert – broadcast graphics (1920×1080).
+   Values from the design system "Thommys Weihnachtskonzert" (tokens.json / bundle.css). */
+
+@font-face{font-family:"Cinzel";font-weight:400;src:url(fonts/Cinzel-400.woff2) format("woff2")}
+@font-face{font-family:"Cinzel";font-weight:600;src:url(fonts/Cinzel-600.woff2) format("woff2")}
+@font-face{font-family:"Cinzel";font-weight:700;src:url(fonts/Cinzel-700.woff2) format("woff2")}
+@font-face{font-family:"Great Vibes";font-weight:400;src:url(fonts/GreatVibes-400.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:400;src:url(fonts/Montserrat-400.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:500;src:url(fonts/Montserrat-500.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:600;src:url(fonts/Montserrat-600.woff2) format("woff2")}
+
+:root{
+  --night-900:#070e22; --night-800:#0a1430; --night-700:#13234d; --night-600:#1e3266;
+  --gold-100:#fff3c9; --gold-200:#fbeab4; --gold-300:#f0d084; --gold-400:#e2bb66; --gold-500:#c9973f; --gold-700:#8f6424;
+  --ivory:#fff8e6; --cream:#f3e6c6; --muted:#b9ac8c; --live-red:#e0453a;
+  --font-display:Cinzel,"Trajan Pro",Georgia,serif;
+  --font-script:"Great Vibes","Edwardian Script ITC",cursive;
+  --font-sans:Montserrat,"Helvetica Neue",Arial,sans-serif;
+  --gold-grad:linear-gradient(180deg,var(--gold-100) 0%,var(--gold-300) 38%,var(--gold-500) 62%,var(--gold-300) 100%);
+  --ease-in:cubic-bezier(.2,.8,.2,1); --ease-wipe:cubic-bezier(.65,0,.2,1); --ease-out:cubic-bezier(.6,0,.8,.4);
+}
+
+.wk-stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+.wk-stage *{box-sizing:border-box;margin:0;padding:0}
+
+.goldtext{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+
+/* ================= Bauchbinde (lower third) ================= */
+.lt{position:absolute;left:150px;bottom:110px;display:flex;align-items:stretch;opacity:0;pointer-events:none}
+.lt.on{opacity:1}
+.lt .panel{position:relative;padding:26px 70px 28px 46px;min-width:620px;
+  background:linear-gradient(90deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 70%,rgba(19,35,77,0) 100%);
+  clip-path:inset(0 100% 0 0)}
+.lt .panel::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 120% at 0% 50%,rgba(226,187,102,.16),rgba(226,187,102,0) 70%)}
+.lt .line{position:absolute;left:0;height:2px;width:100%;transform-origin:left;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--gold-700),var(--gold-200) 25%,var(--gold-400) 60%,rgba(201,151,63,0))}
+.lt .line.top{top:0}.lt .line.bot{bottom:0;height:1px;opacity:.7}
+.lt .bar{width:6px;background:var(--gold-grad);transform:scaleY(0);transform-origin:bottom;box-shadow:0 0 18px rgba(240,208,132,.5)}
+.lt .txt>*,.lt .qr{opacity:0;transform:translateY(14px)}
+
+.name{font-family:var(--font-display);font-weight:700;font-size:62px;line-height:1.05;letter-spacing:2px;white-space:nowrap}
+.role{font-family:var(--font-sans);font-weight:500;font-size:22px;letter-spacing:5px;text-transform:uppercase;color:var(--cream);margin-top:10px;white-space:nowrap}
+.kicker{font-family:var(--font-script);font-size:44px;line-height:.9;color:var(--gold-200);text-shadow:0 2px 6px rgba(0,0,0,.6);white-space:nowrap;margin-bottom:8px;padding-left:4px}
+/* script swashes (e.g. the J) reach far left and below: extra space keeps them off the gold bar and the title */
+.title{font-family:var(--font-display);font-weight:600;font-size:52px;line-height:1.1;letter-spacing:1px;white-space:nowrap}
+.sub{font-family:var(--font-sans);font-weight:400;font-size:21px;letter-spacing:4px;text-transform:uppercase;color:var(--cream);margin-top:8px;white-space:nowrap}
+.amount{font-family:var(--font-display);font-weight:700;font-size:30px;letter-spacing:1px;margin-top:10px;white-space:nowrap}
+
+.lt.on .bar{animation:barIn .45s var(--ease-in) forwards}
+.lt.on .panel{animation:wipe .8s .15s var(--ease-wipe) forwards}
+.lt.on .line{animation:lineIn 1s .25s var(--ease-wipe) forwards}
+.lt.on .txt>*{animation:up .7s var(--ease-in) forwards}
+.lt.on .txt>*:nth-child(1){animation-delay:.55s}
+.lt.on .txt>*:nth-child(2){animation-delay:.7s}
+.lt.on .txt>*:nth-child(3){animation-delay:.85s}
+.lt.on .qr{animation:up .7s .9s var(--ease-in) forwards}
+@keyframes barIn{to{transform:scaleY(1)}}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes lineIn{to{transform:scaleX(1)}}
+@keyframes up{to{opacity:1;transform:none}}
+.lt.out{opacity:1;animation:out .6s var(--ease-out) forwards}
+@keyframes out{to{opacity:0;transform:translateX(-40px)}}
+
+/* centered variant: Opener */
+.lt.event{left:50%;transform:translateX(-50%);bottom:90px}
+.lt.event.out{animation:outC .6s var(--ease-out) forwards}
+@keyframes outC{to{opacity:0;transform:translateX(-50%) translateY(20px)}}
+.lt.event .bar{display:none}
+.lt.event .panel{padding:22px 120px 26px;text-align:center;
+  background:radial-gradient(ellipse 50% 100% at 50% 50%,rgba(19,35,77,.95) 0%,rgba(10,20,48,.9) 55%,rgba(10,20,48,0) 100%);
+  clip-path:inset(0 50% 0 50%)}
+.lt.event .panel::after{display:none}
+.lt.event .line{background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0));transform-origin:center}
+.ev-top{font-family:var(--font-display);font-weight:700;font-size:58px;letter-spacing:10px;line-height:1;white-space:nowrap}
+.ev-script{font-family:var(--font-script);font-size:84px;line-height:.9;color:var(--ivory);margin-top:-6px;white-space:nowrap;
+  text-shadow:0 2px 10px rgba(0,0,0,.6),0 0 22px rgba(240,208,132,.35)}
+.ev-sub{white-space:nowrap;font-family:var(--font-sans);font-weight:500;font-size:21px;letter-spacing:7px;text-transform:uppercase;color:var(--gold-400);margin-top:8px}
+
+/* donation variant */
+.lt.donate .panel{display:flex;align-items:center;gap:38px;padding-right:90px}
+.qr{background:var(--ivory);padding:10px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 24px rgba(240,208,132,.35)}
+.qr canvas{display:block;width:150px;height:150px;image-rendering:pixelated}
+
+/* ================= ornament ================= */
+.spark{position:absolute;width:22px;height:22px;opacity:0}
+.spark::before,.spark::after{content:"";position:absolute;left:50%;top:50%;background:var(--gold-200);border-radius:2px;box-shadow:0 0 10px 2px rgba(251,234,180,.8)}
+.spark::before{width:2px;height:22px;transform:translate(-50%,-50%)}
+.spark::after{width:22px;height:2px;transform:translate(-50%,-50%)}
+.on .spark{animation:twinkle 3.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+.dots{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.dots i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--gold-200);opacity:0;box-shadow:0 0 6px var(--gold-400)}
+.on .dots i{animation:float 6s linear infinite}
+@keyframes float{0%{opacity:0;transform:translateY(20px)}20%{opacity:.8}100%{opacity:0;transform:translateY(-70px)}}
+.fs .dots i{width:4px;height:4px}
+.fs.on .dots i{animation:floatFs 9s linear infinite}
+@keyframes floatFs{0%{opacity:0;transform:translateY(40px)}15%{opacity:.7}100%{opacity:0;transform:translateY(-320px)}}
+
+/* ================= Logo-Ecke ================= */
+.bug{position:absolute;right:70px;top:56px;text-align:right;opacity:0;transform:translateY(-10px);transition:opacity .8s,transform .8s}
+.bug.on{opacity:1;transform:none}
+.bug .b1{font-family:var(--font-display);font-weight:700;font-size:30px;letter-spacing:7px;line-height:1}
+.bug .b2{font-family:var(--font-script);font-size:40px;color:var(--ivory);line-height:.9;margin-top:-2px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.bug .live{display:inline-flex;align-items:center;gap:8px;margin-top:6px;font-family:var(--font-sans);font-weight:600;font-size:15px;letter-spacing:4px;color:var(--cream);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.bug .live::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--live-red);box-shadow:0 0 10px var(--live-red);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ================= Vollbild (fullscreen boards) ================= */
+.fs{position:absolute;inset:0;opacity:0;background:var(--night-900);color:var(--cream);pointer-events:none}
+.fs.on{animation:fsIn .7s ease forwards}
+.fs.out{opacity:1;animation:fsOut .8s ease forwards}
+@keyframes fsIn{to{opacity:1}}
+@keyframes fsOut{to{opacity:0}}
+
+.fs-bg{position:absolute;inset:0}
+.fs-bg.nacht{background:
+  radial-gradient(ellipse 55% 50% at 50% 46%,rgba(30,50,102,.75) 0%,rgba(19,35,77,.45) 45%,rgba(7,14,34,0) 100%),
+  radial-gradient(ellipse 90% 70% at 50% 110%,rgba(201,151,63,.12),rgba(201,151,63,0) 60%),
+  var(--night-900)}
+.fs-bg.plakat{background:var(--night-900) url(img/plakat.png) center/cover no-repeat;filter:blur(14px) brightness(.5) saturate(1.1);transform:scale(1.08)}
+.fs-bg.plakat+.fs-veil{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(7,14,34,.55),rgba(7,14,34,.85))}
+
+.fs-rule{position:absolute;left:260px;right:260px;height:1px;background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0));opacity:.8;transform:scaleX(0)}
+.fs-rule.top{top:214px}.fs-rule.bot{bottom:150px}
+.fs.on .fs-rule{animation:lineIn 1.2s .3s var(--ease-wipe) forwards}
+
+.fs-mark{position:absolute;top:78px;left:0;right:0;text-align:center}
+.fs-mark .b1{font-family:var(--font-display);font-weight:700;font-size:34px;letter-spacing:9px;line-height:1}
+.fs-mark .b2{font-family:var(--font-script);font-size:48px;color:var(--ivory);line-height:.9;margin-top:-2px;text-shadow:0 2px 8px rgba(0,0,0,.6),0 0 18px rgba(240,208,132,.3)}
+.fs-foot{position:absolute;bottom:92px;left:0;right:0;text-align:center;font-family:var(--font-sans);font-weight:500;font-size:20px;letter-spacing:7px;text-transform:uppercase;color:var(--gold-400)}
+
+.fs-body{position:absolute;left:0;right:0;top:236px;bottom:172px;display:flex;align-items:center;justify-content:center;gap:110px;padding:0 160px}
+.fs-col{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.fs-col.left{align-items:flex-start;text-align:left}
+
+.rise{opacity:0;transform:translateY(22px)}
+.fs.on .rise{animation:up .8s var(--ease-in) forwards;animation-delay:var(--d,.5s)}
+
+.fs-kicker{font-family:var(--font-script);font-size:80px;line-height:1;color:var(--gold-200);text-shadow:0 2px 8px rgba(0,0,0,.6);white-space:nowrap;margin-bottom:14px}
+.fs-col.left .fs-kicker{padding-left:7px}
+.fs-title{font-family:var(--font-display);font-weight:600;font-size:104px;line-height:1.08;letter-spacing:2px;white-space:nowrap}
+.fs-title.m{font-size:84px}
+.fs-label{font-family:var(--font-display);font-weight:700;font-size:40px;letter-spacing:12px;text-transform:uppercase;line-height:1.2;white-space:nowrap}
+.fs-text{font-family:var(--font-sans);font-weight:500;font-size:28px;letter-spacing:6px;text-transform:uppercase;color:var(--cream);margin-top:22px;white-space:nowrap}
+.fs-link{font-family:var(--font-sans);font-weight:600;font-size:36px;letter-spacing:2px;color:var(--ivory);margin-top:28px;padding-top:22px;border-top:1px solid rgba(226,187,102,.5);white-space:nowrap}
+
+.fs-qr{background:var(--ivory);padding:22px;border-radius:6px;box-shadow:0 0 0 3px var(--gold-400),0 0 60px rgba(240,208,132,.35);flex:none}
+.fs-qr canvas{display:block;width:440px;height:440px;image-rendering:pixelated}
+.fs-qr.m canvas{width:380px;height:380px}
+.fs-qr.s{padding:14px}
+.fs-qr.s canvas{width:230px;height:230px}
+.fs-qr-hint{font-family:var(--font-sans);font-weight:500;font-size:20px;letter-spacing:5px;text-transform:uppercase;color:var(--muted);margin-top:22px;text-align:center}
+.fs-noqr{width:440px;height:440px;display:grid;place-items:center;border:2px dashed var(--gold-500);color:var(--muted);font:500 24px var(--font-sans);text-align:center;padding:40px;border-radius:6px}
+
+.fs-amount{font-family:var(--font-display);font-weight:700;font-size:210px;line-height:1;letter-spacing:2px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;margin-top:14px}
+.fs-amount.m{font-size:150px}
+.fs-amount.s{font-size:84px;margin-top:6px}
+
+.fs-goal{width:1100px;margin-top:40px}
+.fs-goal.m{width:760px}
+.fs-track{position:relative;height:16px;background:rgba(19,35,77,.9);box-shadow:inset 0 0 0 1px rgba(226,187,102,.45)}
+.fs-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--gold-500),var(--gold-300) 70%,var(--gold-100));box-shadow:0 0 22px rgba(240,208,132,.55);transition:width 1.6s var(--ease-wipe)}
+.fs-goal-row{display:flex;justify-content:space-between;margin-top:16px;font-family:var(--font-sans);font-weight:500;font-size:22px;letter-spacing:5px;text-transform:uppercase;color:var(--cream)}
+.fs-goal-row b{font-weight:600;color:var(--gold-200)}
+
+.fs-extras{display:flex;align-items:center;gap:70px;margin-top:56px}
+.fs-extras .fs-col{align-items:flex-start;text-align:left}
+
+.fs-text.tight{margin-top:12px}.fs-text.after{margin-top:6px}.fs-text.flat{margin:0}
+.fs-text.hint{margin-top:14px;font-size:22px;color:var(--muted);letter-spacing:3px;text-transform:none}
+.fs-amount.gap{margin-top:36px}
+
+/* static state for previews / PNG: everything at its end position */
+.static .on,.static .on *,.on.static,.on.static *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+.static .on .spark,.on.static .spark{animation:none!important;opacity:1;transform:scale(.8) rotate(45deg)}
+.static .on .dots i,.on.static .dots i{animation:none!important;opacity:.55}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Companion-Icons – Weihnachtskonzert</title>
+<style>
+  /* Icon generator: renders the SVG pictograms to 72×72 PNGs for Companion buttons.
+     Open in a browser; the result is shown as previews and as base64 in window.ICON_PNGS. */
+  body{margin:0;padding:24px;background:#070e22;color:#f3e6c6;font:14px Montserrat,Arial,sans-serif}
+  h1{font:600 14px Montserrat,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#e2bb66}
+  .grid{display:flex;flex-wrap:wrap;gap:18px}
+  figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#b9ac8c}
+  .btn{width:72px;height:72px;border-radius:6px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #22356a}
+  .btn img{position:absolute;left:0;top:0}
+  .btn span{position:absolute;left:2px;right:2px;bottom:3px;text-align:center;font:600 10px Arial,sans-serif;color:#f3e6c6;line-height:1.1}
+</style>
+</head>
+<body>
+<h1>Companion-Icons</h1>
+<div class="grid" id="grid"></div>
+<script>
+'use strict';
+// Palette from the design system "Thommys Weihnachtskonzert"
+const G = '#e2bb66', GH = '#fbeab4', GD = '#c9973f', C = '#f3e6c6', N = '#0a1430', R = '#e0453a';
+
+// Every pictogram is a small 16:9 screen (x 14–58, y 7–32) showing where the graphic appears.
+const screen = (inner, fill = 'rgba(7,14,34,.55)') =>
+  `<rect x="14" y="7" width="44" height="25" rx="2" fill="${fill}" stroke="${G}" stroke-width="1.4"/>${inner}`;
+// lower third: gold bar + panel fading right + two text lines
+const lowerThird = (extra = '', x = 18) => `
+  <rect x="${x}" y="22" width="1.6" height="7" fill="${GH}"/>
+  <rect x="${x + 1.6}" y="22" width="${26 - (x - 18)}" height="7" fill="url(#panel)"/>
+  <rect x="${x + 4}" y="23.6" width="${13 - (x - 18) * .4}" height="1.8" rx=".9" fill="${GH}"/>
+  <rect x="${x + 4}" y="26.6" width="${9 - (x - 18) * .3}" height="1" rx=".5" fill="${C}" opacity=".85"/>${extra}`;
+// Funkel-Stern: four-pointed sparkle (an upright "+" with tapered arms reads as a star, not as "×")
+const spark = (cx, cy, s = 4) => { const k = s * .18;
+  return `<path d="M${cx} ${cy - s} Q${cx + k} ${cy - k} ${cx + s} ${cy} Q${cx + k} ${cy + k} ${cx} ${cy + s} Q${cx - k} ${cy + k} ${cx - s} ${cy} Q${cx - k} ${cy - k} ${cx} ${cy - s}Z" fill="${GH}"/>`; };
+const qr = (x, y, m) => { // tiny stylised QR: 3 finder squares + a few modules
+  const f = (fx, fy) => `<rect x="${fx}" y="${fy}" width="${3 * m}" height="${3 * m}" fill="none" stroke="${GH}" stroke-width="${m * .7}"/>`;
+  const d = [[4, 0], [5, 1], [4, 2], [0, 4], [2, 4], [4, 4], [5, 5], [3, 5], [1, 5.5]].map(([a, b]) => `<rect x="${x + a * m}" y="${y + b * m}" width="${m}" height="${m}" fill="${GH}"/>`).join('');
+  return f(x + m * .35, y + m * .35) + f(x + m * 3.65, y + m * .35) + f(x + m * .35, y + m * 3.65) + d;
+};
+const fsFill = 'rgba(19,35,77,.85)';
+
+const ICONS = {
+  person: screen(lowerThird(`<circle cx="24.2" cy="17.6" r="2.2" fill="none" stroke="${C}" stroke-width="1"/>
+    <path d="M20.6 21.6c.6-1.8 2-2.6 3.6-2.6s3 .8 3.6 2.6" fill="none" stroke="${C}" stroke-width="1"/>`)),
+  titel: screen(lowerThird(`<path d="M25.6 13.8v6.2" stroke="${C}" stroke-width="1"/><path d="M25.6 13.8l3.6-1v1.8l-3.6 1" fill="${C}"/>
+    <ellipse cx="24.4" cy="20.2" rx="1.6" ry="1.2" fill="${C}"/>`)),
+  opener: screen(`<rect x="22" y="20" width="28" height="9" rx="1" fill="url(#glow)"/>
+    <rect x="28" y="22.2" width="16" height="1.8" rx=".9" fill="${GH}"/><rect x="30.5" y="25.6" width="11" height="1.1" rx=".55" fill="${C}"/>
+    <line x1="22" y1="20" x2="50" y2="20" stroke="url(#hair)" stroke-width=".8"/>${spark(36, 13.2, 4.4)}`),
+  spende: screen(lowerThird(qr(23.4, 13.6, 1.05) + spark(52, 12.2, 3.4))),
+  'fs-qr': screen(`<rect x="27.5" y="9.5" width="17" height="20" rx="1" fill="${N}" stroke="${GD}" stroke-width=".6"/>${qr(29.3, 11.6, 1.75)}`, fsFill),
+  'fs-stand': screen(`<text x="36" y="21.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="11" fill="url(#gold)">€</text>
+    <rect x="20" y="25" width="32" height="2.4" rx="1.2" fill="${N}" stroke="${GD}" stroke-width=".5"/><rect x="20" y="25" width="21" height="2.4" rx="1.2" fill="url(#bar)"/>`, fsFill),
+  'fs-kombi': screen(`<rect x="17.5" y="10" width="14" height="19" rx="1" fill="${N}" stroke="${GD}" stroke-width=".5"/>${qr(18.9, 13.3, 1.4)}
+    <text x="44.5" y="20" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="9" fill="url(#gold)">€</text>
+    <rect x="35" y="24" width="19" height="2.2" rx="1.1" fill="${N}" stroke="${GD}" stroke-width=".5"/><rect x="35" y="24" width="12.5" height="2.2" rx="1.1" fill="url(#bar)"/>`, fsFill),
+  'fs-pause': screen(`<rect x="31" y="12.5" width="3.4" height="13" rx="1" fill="url(#gold)"/><rect x="37.6" y="12.5" width="3.4" height="13" rx="1" fill="url(#gold)"/>`, fsFill),
+  'fs-ende': screen(`<path d="M15 8 h12 c-1 6-3.5 13-9 23.3 h-3 z" fill="url(#curtain)"/><path d="M57 8 h-12 c1 6 3.5 13 9 23.3 h3 z" fill="url(#curtain)"/>
+    <rect x="14.7" y="7.7" width="42.6" height="1.6" fill="${GD}"/>${spark(36, 19.5, 5)}`, fsFill),
+  aus: `<circle cx="36" cy="20" r="11" fill="none" stroke="${G}" stroke-width="2" stroke-dasharray="52 17.2" transform="rotate(-58 36 20)"/>
+    <line x1="36" y1="7.5" x2="36" y2="19" stroke="${GH}" stroke-width="2.2" stroke-linecap="round"/>`,
+  logo: screen(`<rect x="44" y="10.2" width="10.5" height="2" rx="1" fill="${GH}"/><rect x="46" y="13.6" width="8.5" height="1.2" rx=".6" fill="${C}"/>
+    <circle cx="47.6" cy="17" r="1.1" fill="${R}"/><rect x="49.3" y="16.4" width="5.2" height="1.1" rx=".55" fill="${C}" opacity=".8"/>`),
+  // white outlines keep the dot visible when the button itself turns red
+  live: `<circle cx="36" cy="19" r="10.5" fill="none" stroke="${C}" stroke-width="1.2" opacity=".6"/><circle cx="36" cy="19" r="6.5" fill="${R}" stroke="#fff" stroke-width="1.4"/>
+    <circle cx="34.2" cy="17.2" r="1.8" fill="#fff" opacity=".45"/>`,
+  spenden: `<circle cx="36" cy="19.5" r="11.5" fill="url(#coin)" stroke="${GD}" stroke-width="1"/><circle cx="36" cy="19.5" r="9" fill="none" stroke="${GH}" stroke-width=".6" opacity=".7"/>
+    <text x="36" y="24" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="13" fill="${N}">€</text>`,
+};
+
+const LABEL = { person: 'Thommy', titel: 'O du fröhliche', opener: 'Opener', spende: 'Spenden­aufruf', 'fs-qr': 'Vollbild QR', 'fs-stand': 'Spenden­stand', 'fs-kombi': 'QR + Stand', 'fs-pause': 'Pause', 'fs-ende': 'Endtafel', aus: 'AUS', logo: 'LOGO', live: 'LIVE', spenden: '12.480 €' };
+
+const DEFS = `<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset=".38" stop-color="#f0d084"/><stop offset=".62" stop-color="#c9973f"/><stop offset="1" stop-color="#f0d084"/></linearGradient>
+  <linearGradient id="panel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e3266"/><stop offset=".7" stop-color="#13234d"/><stop offset="1" stop-color="#13234d" stop-opacity="0"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#1e3266"/><stop offset=".6" stop-color="#13234d"/><stop offset="1" stop-color="#13234d" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hair" x1="0" x2="1"><stop offset="0" stop-color="#c9973f" stop-opacity="0"/><stop offset=".5" stop-color="#fbeab4"/><stop offset="1" stop-color="#c9973f" stop-opacity="0"/></linearGradient>
+  <linearGradient id="bar" x1="0" x2="1"><stop offset="0" stop-color="#c9973f"/><stop offset="1" stop-color="#fff3c9"/></linearGradient>
+  <linearGradient id="curtain" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8f6424"/><stop offset=".5" stop-color="#c9973f"/><stop offset="1" stop-color="#8f6424"/></linearGradient>
+  <radialGradient id="coin" cx=".4" cy=".35"><stop offset="0" stop-color="#fff3c9"/><stop offset=".55" stop-color="#e2bb66"/><stop offset="1" stop-color="#c9973f"/></radialGradient>
+</defs>`;
+
+// drawn on a 72 grid, scaled up 22 % around the icon centre so it fills the upper part of the button
+const svgVon = (name, groesse) => `<svg xmlns="http://www.w3.org/2000/svg" width="${groesse}" height="${groesse}" viewBox="0 0 72 72">${DEFS}<g transform="translate(36 19.5) scale(1.22) translate(-36 -19.5)">${ICONS[name]}</g></svg>`;
+
+function zuPng(svg, groesse) {
+  return new Promise((ok, fehler) => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = groesse;
+      cv.getContext('2d').drawImage(img, 0, 0, groesse, groesse);
+      ok(cv.toDataURL('image/png'));
+    };
+    img.onerror = fehler;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+async function los() {
+  const pngs = {};
+  for (const name of Object.keys(ICONS)) pngs[name] = (await zuPng(svgVon(name, 72), 72)).split(',')[1];
+  window.ICON_PNGS = pngs;
+  window.ICON_SVGS = Object.fromEntries(Object.keys(ICONS).map((n) => [n, svgVon(n, 72)]));
+
+  // preview: each icon as a button, normal and live (red)
+  const grid = document.getElementById('grid');
+  for (const [name, b64] of Object.entries(pngs)) {
+    for (const bg of ['#0a1430', name.startsWith('fs-') ? '#13234d' : null, '#e0453a'].filter(Boolean)) {
+      const f = document.createElement('figure');
+      f.innerHTML = `<div class="btn" style="background:${bg}"><img src="data:image/png;base64,${b64}" width="72" height="72" alt=""><span>${LABEL[name]}</span></div>${name}`;
+      grid.appendChild(f);
+    }
+  }
+  document.title = 'fertig';
+}
+los();
+</script>
+</body>
+</html>

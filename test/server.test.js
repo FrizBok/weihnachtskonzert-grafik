@@ -1,0 +1,112 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-'));
+process.env.DATA_FILE = path.join(tmp, 'daten.json');
+const { server } = require('../server');
+const spenden = require('../lib/spenden');
+
+let base;
+test.before(() => new Promise((r) => server.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}`; r(); })));
+test.after(() => { server.close(); server.closeAllConnections?.(); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+const get = (p) => fetch(base + p).then((r) => r.json());
+const send = (m, p, b) => fetch(base + p, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+test('toNumber understands German and English formats', () => {
+  assert.strictEqual(spenden.toNumber('12.480 €'), 12480);
+  assert.strictEqual(spenden.toNumber('12.480,50'), 12480.5);
+  assert.strictEqual(spenden.toNumber('12,480.50'), 12480.5);
+  assert.strictEqual(spenden.toNumber('99.5'), 99.5);
+  assert.strictEqual(spenden.toNumber(1234), 1234);
+  assert.ok(Number.isNaN(spenden.toNumber('abc')));
+});
+
+test('readPath follows dotted paths', () => {
+  assert.strictEqual(spenden.readPath({ a: { b: [{ c: 5 }] } }, 'a.b.0.c'), 5);
+  assert.deepStrictEqual(spenden.readPath({ x: 1 }, ''), { x: 1 });
+  assert.strictEqual(spenden.readPath({ x: 1 }, 'y.z'), undefined);
+});
+
+test('betterplace source converts cents to euros', async () => {
+  const fakeFetch = async (url) => {
+    assert.match(url, /api_v4\/fundraising_events\/123\.json$/);
+    return { ok: true, json: async () => ({ donated_amount_in_cents: 1248050 }) };
+  };
+  assert.strictEqual(await spenden.abrufen({ art: 'betterplace', betterplaceId: '123' }, fakeFetch), 12480.5);
+  await assert.rejects(spenden.abrufen({ art: 'betterplace', betterplaceId: 'abc' }, fakeFetch), /ID/);
+});
+
+test('json source reads path and applies factor', async () => {
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ data: { total: '5.000' } }) });
+  assert.strictEqual(await spenden.abrufen({ art: 'json', url: 'https://x.test/a', pfad: 'data.total', faktor: 1 }, fakeFetch), 5000);
+  const cents = async () => ({ ok: true, json: async () => ({ sum: 250000 }) });
+  assert.strictEqual(await spenden.abrufen({ art: 'json', url: 'https://x.test/a', pfad: 'sum', faktor: 0.01 }, cents), 2500);
+  const bad = async () => ({ ok: false, status: 500 });
+  await assert.rejects(spenden.abrufen({ art: 'json', url: 'https://x.test/a', pfad: 'sum' }, bad), /500/);
+});
+
+test('starts with default graphics', async () => {
+  const { daten, live } = await get('/api/daten');
+  assert.ok(daten.grafiken.length >= 10);
+  assert.strictEqual(live.aktiv, null);
+});
+
+test('saving persists to disk but never overwrites the donation total', async () => {
+  await get('/api/spendenstand?betrag=777');
+  const { daten } = await get('/api/daten');
+  daten.grafiken[0].felder.name = 'Geändert';
+  daten.einstellungen.spenden.betrag = 1; // stale value from an editor
+  const r = await send('PUT', '/api/daten', daten);
+  assert.strictEqual(r.status, 200);
+  const disk = JSON.parse(fs.readFileSync(process.env.DATA_FILE, 'utf8'));
+  assert.strictEqual(disk.grafiken[0].felder.name, 'Geändert');
+  assert.strictEqual(disk.einstellungen.spenden.betrag, 777);
+});
+
+test('rejects malformed data', async () => {
+  const r = await send('PUT', '/api/daten', { grafiken: 'nein' });
+  assert.strictEqual(r.status, 400);
+});
+
+test('show by number, toggle, hide, logo', async () => {
+  let r = await get('/api/zeigen/2');
+  const { daten } = await get('/api/daten');
+  assert.strictEqual(r.aktiv, daten.grafiken[1].id);
+  r = await get('/api/zeigen/2?toggle');
+  assert.strictEqual(r.aktiv, null);
+  await get('/api/zeigen/1');
+  await get('/api/aus');
+  assert.strictEqual((await get('/api/daten')).live.aktiv, null);
+  assert.strictEqual((await get('/api/logo/toggle')).bug, true);
+  assert.strictEqual((await get('/api/logo/aus')).bug, false);
+  assert.strictEqual((await fetch(base + '/api/zeigen/999')).status, 404);
+});
+
+test('standzeit hides automatically', async () => {
+  const { daten } = await get('/api/daten');
+  daten.grafiken[0].standzeit = 0.2;
+  await send('PUT', '/api/daten', daten);
+  await get('/api/zeigen/1');
+  await new Promise((r) => setTimeout(r, 400));
+  assert.strictEqual((await get('/api/daten')).live.aktiv, null);
+});
+
+test('donation total: set, add, reject garbage', async () => {
+  await send('POST', '/api/spendenstand', { betrag: '12.480' });
+  assert.strictEqual((await get('/api/spendenstand')).betrag, 12480);
+  await get('/api/spendenstand?plus=20');
+  assert.strictEqual((await get('/api/spendenstand')).betrag, 12500);
+  const r = await send('POST', '/api/spendenstand', { betrag: 'viel' });
+  assert.strictEqual(r.status, 400);
+});
+
+test('serves pages but not files outside public', async () => {
+  assert.strictEqual((await fetch(base + '/ausgabe.html')).status, 200);
+  assert.strictEqual((await fetch(base + '/fonts/Cinzel-700.woff2')).headers.get('content-type'), 'font/woff2');
+  assert.notStrictEqual((await fetch(base + '/..%2Fserver.js')).status, 200);
+});

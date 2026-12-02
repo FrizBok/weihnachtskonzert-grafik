@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ausgabe – Thommys Weihnachtskonzert</title>
+<link rel="stylesheet" href="grafik.css">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  body.monitor{background:#000 url(img/plakat.png) center/cover no-repeat}
+  body.monitor::before{content:"";position:fixed;inset:0;backdrop-filter:blur(18px) brightness(.5)}
+  #offline{position:absolute;left:24px;top:24px;font:600 22px Montserrat,Arial,sans-serif;color:#fff;background:#b3261e;padding:10px 16px;display:none}
+  body.monitor #offline.zeigen{display:block}
+</style>
+</head>
+<body>
+<div class="wk-stage" id="stage"><div class="bug" id="bug"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div><div class="live">LIVE</div></div></div>
+<div id="offline">Keine Verbindung zum Grafik-Server</div>
+<script src="qrcode.js"></script>
+<script src="render.js"></script>
+<script>
+'use strict';
+// ?monitor = preview with background (for the editor's program monitor). Without it: transparent, for OBS.
+const P = new URLSearchParams(location.search);
+if (P.has('monitor')) document.body.classList.add('monitor');
+
+const stage = document.getElementById('stage');
+const bug = document.getElementById('bug');
+let aktuell = null;          // { id, el, sig }
+let einst = null;
+
+const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel]);
+
+// Keep "on" so all parts stay at their visible end state while the whole graphic fades out.
+// "static" (set after an on-air edit) forces 0s animations, so it must go first.
+function ausblenden(el) {
+  el.classList.remove('static');
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 1000);
+}
+
+function zeige(g, e, animiert) {
+  const el = WK.build(g, e);
+  if (!animiert) el.classList.add('static');
+  stage.insertBefore(el, bug);
+  WK.fertigstellen(el, e, animiert ? 1300 : 0);
+  WK.markiereWerte(el, e);
+  if (animiert) setTimeout(() => el.classList.add('on'), 40);
+  else el.classList.add('on');
+  return el;
+}
+
+function anwenden({ daten, live }) {
+  const altEinst = einst;
+  einst = daten.einstellungen;
+  const g = live.aktiv ? daten.grafiken.find((x) => x.id === live.aktiv) : null;
+
+  if (!g) {
+    if (aktuell) { ausblenden(aktuell.el); aktuell = null; }
+  } else if (!aktuell || aktuell.id !== g.id || aktuell.seit !== live.seit) {
+    // new graphic (or the same one taken again): old one out, new one in
+    const warVoll = aktuell && WK.TYPEN[aktuell.typ]?.gruppe === 'vollbild';
+    if (aktuell) ausblenden(aktuell.el);
+    const verzoegerung = aktuell && !warVoll ? 350 : 0;
+    const ziel = { id: g.id, typ: g.typ, seit: live.seit, sig: signatur(g, einst), el: null };
+    aktuell = ziel;
+    setTimeout(() => { if (aktuell === ziel) ziel.el = zeige(g, einst, true); }, verzoegerung);
+  } else if (aktuell.el && aktuell.sig !== signatur(g, einst)) {
+    // edited while on air: swap content without replaying the animation
+    aktuell.el.remove();
+    aktuell.el = zeige(g, einst, false);
+    aktuell.sig = signatur(g, einst);
+  } else if (aktuell.el && altEinst) {
+    WK.aktualisiereStand(aktuell.el, einst, true);
+  }
+
+  // Logo-Ecke hides automatically behind fullscreen boards
+  const vollbild = g && WK.TYPEN[g.typ]?.gruppe === 'vollbild';
+  bug.classList.toggle('on', !!live.bug && !vollbild);
+}
+
+const offline = document.getElementById('offline');
+function verbinden() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('zustand', (ev) => { offline.classList.remove('zeigen'); anwenden(JSON.parse(ev.data)); });
+  es.onerror = () => offline.classList.add('zeigen');
+}
+document.fonts.ready.then(verbinden);
+</script>
+</body>
+</html>

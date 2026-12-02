@@ -1,0 +1,311 @@
+// Thommys Weihnachtskonzert – graphics server.
+// No dependencies: `node server.js`, then open http://localhost:8080
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { standardDaten } = require('./lib/standard');
+const spenden = require('./lib/spenden');
+const companion = require('./lib/companion');
+
+const PORT = Number(process.env.PORT) || 8080;
+// 127.0.0.1 = only this computer. Set HOST=0.0.0.0 to allow e.g. Companion on another machine.
+const HOST = process.env.HOST || '127.0.0.1';
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'daten.json');
+const PUBLIC = path.join(__dirname, 'public');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+};
+
+// ---------- state ----------
+function ladeDaten() {
+  try {
+    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.warn('daten.json konnte nicht gelesen werden, starte mit Standard:', e.message);
+    return standardDaten();
+  }
+}
+
+function speichereDaten() {
+  const tmp = DATA_FILE + '.tmp';
+  if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, DATA_FILE.replace(/\.json$/, '') + '.backup.json');
+  fs.writeFileSync(tmp, JSON.stringify(daten, null, 2));
+  fs.renameSync(tmp, DATA_FILE);
+}
+
+// Fills in what older daten.json files lack (Kürzel, Companion settings).
+function normalisiere(d) {
+  companion.kuerzelVergeben(d.grafiken);
+  d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
+  return d;
+}
+
+let daten = normalisiere(ladeDaten());
+const live = { aktiv: null, seit: null, bug: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
+let holdTimer = null;
+
+// ---------- server-sent events ----------
+const clients = new Set();
+function senden(typ, nutzlast, ziel) {
+  const msg = `event: ${typ}\ndata: ${JSON.stringify(nutzlast)}\n\n`;
+  for (const res of ziel ? [ziel] : clients) res.write(msg);
+}
+// ---------- Companion feedback ----------
+const melder = companion.erstelleMelder();
+function companionWerte() {
+  const g = live.aktiv && daten.grafiken.find((x) => x.id === live.aktiv);
+  return { wk_live: g ? g.kuerzel : 'aus', wk_logo: live.bug ? 'an' : 'aus' };
+}
+let meldeKette = Promise.resolve();
+function meldeCompanion(erzwingen) {
+  // serialised so a slow Companion never receives values out of order
+  meldeKette = meldeKette.then(async () => {
+    const vorher = JSON.stringify(melder.status());
+    const st = await melder.melde(daten.einstellungen.companion, companionWerte(), erzwingen);
+    live.companionStatus = st;
+    if (JSON.stringify(st) !== vorher) senden('zustand', { daten, live });
+  });
+  return meldeKette;
+}
+
+function sendeZustand(ziel) {
+  senden('zustand', { daten, live }, ziel);
+  if (!ziel) meldeCompanion(false);
+}
+setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000).unref();
+
+// ---------- live control ----------
+// Accepts the Kürzel (recommended for Stream Deck), the internal id, or the list position.
+function finde(schluessel) {
+  const g = daten.grafiken;
+  const s = String(schluessel).toLowerCase();
+  if (/^\d+$/.test(s)) return g[Number(s) - 1];
+  return g.find((x) => x.kuerzel === s) || g.find((x) => x.id === schluessel);
+}
+
+function einblenden(grafik) {
+  clearTimeout(holdTimer);
+  live.aktiv = grafik ? grafik.id : null;
+  live.seit = grafik ? Date.now() : null;
+  if (grafik && grafik.standzeit > 0) holdTimer = setTimeout(() => einblenden(null), grafik.standzeit * 1000);
+  sendeZustand();
+}
+
+function setzeBetrag(betrag) {
+  const n = spenden.toNumber(String(betrag));
+  if (Number.isNaN(n) || n < 0) throw new Error('Betrag ist keine gültige Zahl.');
+  daten.einstellungen.spenden.betrag = Math.round(n * 100) / 100;
+  speichereDaten();
+  sendeZustand();
+}
+
+// ---------- donation polling ----------
+let pollTimer = null;
+let letzterAbruf = 0;
+async function abfragen() {
+  const q = daten.einstellungen.spenden.quelle;
+  if (!q || q.art === 'manuell') return;
+  // never hit PayPal more often than every 20 s, even with "Jetzt abrufen"
+  if (q.art === 'paypal' && Date.now() - letzterAbruf < 20000) return;
+  letzterAbruf = Date.now();
+  try {
+    const { betrag, ziel, anzahl } = await spenden.abrufenErgebnis(q);
+    live.spendenStatus = { ok: true, zeit: Date.now(), meldung: 'Abgerufen', anzahl };
+    const s = daten.einstellungen.spenden;
+    if (q.zielUebernehmen && ziel > 0 && ziel !== s.ziel) {
+      s.ziel = ziel;
+      speichereDaten();
+    }
+    if (betrag !== s.betrag) setzeBetrag(betrag);
+    else sendeZustand();
+  } catch (e) {
+    live.spendenStatus = { ok: false, zeit: Date.now(), meldung: e.message };
+    sendeZustand();
+  }
+}
+function planeAbfrage() {
+  clearInterval(pollTimer);
+  const q = daten.einstellungen.spenden.quelle;
+  if (!q || q.art === 'manuell') {
+    live.spendenStatus = { ok: true, zeit: null, meldung: 'Manuell' };
+    return;
+  }
+  const sek = spenden.intervall(q);
+  pollTimer = setInterval(abfragen, sek * 1000);
+  letzterAbruf = 0;
+  abfragen();
+}
+
+// ---------- http helpers ----------
+function json(res, status, obj) {
+  res.writeHead(status, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+function body(req) {
+  return new Promise((resolve, reject) => {
+    let s = '';
+    req.on('data', (c) => { s += c; if (s.length > 5e6) req.destroy(); });
+    req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { reject(new Error('Ungültiges JSON.')); } });
+    req.on('error', reject);
+  });
+}
+function statisch(req, res, pfad) {
+  const datei = path.normalize(path.join(PUBLIC, decodeURIComponent(pfad)));
+  if (!datei.startsWith(PUBLIC)) return json(res, 403, { fehler: 'Verboten' });
+  fs.readFile(datei, (err, buf) => {
+    if (err) return json(res, 404, { fehler: 'Nicht gefunden' });
+    res.writeHead(200, { 'content-type': MIME[path.extname(datei)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    res.end(buf);
+  });
+}
+
+function pruefeDaten(d) {
+  if (!d || !Array.isArray(d.grafiken) || !d.einstellungen || !d.einstellungen.spenden) throw new Error('Datei hat nicht das erwartete Format.');
+  for (const g of d.grafiken) if (!g.id || !g.typ || typeof g.felder !== 'object') throw new Error('Eine Grafik ist unvollständig.');
+}
+
+// ---------- routes ----------
+async function route(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  const m = req.method;
+
+  if (p === '/') { res.writeHead(302, { location: '/editor.html' }); return res.end(); }
+
+  if (p === '/api/events') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+    res.write('retry: 1000\n\n');
+    clients.add(res);
+    sendeZustand(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+
+  if (p === '/api/daten' && m === 'GET') return json(res, 200, { daten, live });
+
+  if (p === '/api/daten' && m === 'PUT') {
+    const neu = await body(req);
+    pruefeDaten(neu);
+    // The donation total is owned by /api/spendenstand and the poller, never by an editor save.
+    neu.einstellungen.spenden.betrag = daten.einstellungen.spenden.betrag;
+    normalisiere(neu);
+    const quelleAlt = JSON.stringify(daten.einstellungen.spenden.quelle);
+    daten = neu;
+    if (live.aktiv && !finde(live.aktiv)) einblenden(null);
+    speichereDaten();
+    if (JSON.stringify(neu.einstellungen.spenden.quelle) !== quelleAlt) planeAbfrage();
+    sendeZustand();
+    return json(res, 200, { ok: true });
+  }
+
+  // Import replaces everything, including the donation total.
+  if (p === '/api/import' && m === 'POST') {
+    const neu = await body(req);
+    pruefeDaten(neu);
+    daten = normalisiere(neu);
+    einblenden(null);
+    speichereDaten();
+    planeAbfrage();
+    sendeZustand();
+    return json(res, 200, { ok: true });
+  }
+
+  // Live control – GET variants exist so Bitfocus Companion / Stream Deck can call them directly.
+  if (p === '/api/live' && m === 'POST') {
+    const b = await body(req);
+    if ('bug' in b) live.bug = !!b.bug;
+    if ('aktiv' in b) {
+      const g = b.aktiv ? finde(b.aktiv) : null;
+      if (b.aktiv && !g) return json(res, 404, { fehler: 'Grafik nicht gefunden.' });
+      einblenden(g);
+    } else sendeZustand();
+    return json(res, 200, { ok: true, live });
+  }
+  let r;
+  if ((r = p.match(/^\/api\/(zeigen|show)\/([^/]+)$/))) {
+    const g = finde(decodeURIComponent(r[2]));
+    if (!g) return json(res, 404, { fehler: 'Grafik nicht gefunden.' });
+    if (url.searchParams.has('toggle') && live.aktiv === g.id) einblenden(null); else einblenden(g);
+    return json(res, 200, { ok: true, aktiv: live.aktiv });
+  }
+  if (p === '/api/aus' || p === '/api/hide') { einblenden(null); return json(res, 200, { ok: true }); }
+  if ((r = p.match(/^\/api\/(logo|bug)\/(an|aus|on|off|toggle)$/))) {
+    live.bug = r[2] === 'toggle' ? !live.bug : r[2] === 'an' || r[2] === 'on';
+    sendeZustand();
+    return json(res, 200, { ok: true, bug: live.bug });
+  }
+
+  // Donation total: GET ?betrag=… or POST {betrag} or POST {plus: 50}
+  if (p === '/api/spendenstand') {
+    if (m === 'GET' && !url.searchParams.has('betrag') && !url.searchParams.has('plus')) {
+      const s = daten.einstellungen.spenden;
+      return json(res, 200, { betrag: s.betrag, zusatz: s.zusatz || 0, gesamt: s.betrag + (s.zusatz || 0), ziel: s.ziel });
+    }
+    const b = m === 'POST' ? await body(req) : Object.fromEntries(url.searchParams);
+    if (b.plus != null) {
+      const plus = spenden.toNumber(String(b.plus));
+      if (Number.isNaN(plus)) return json(res, 400, { fehler: 'plus ist keine Zahl.' });
+      setzeBetrag(daten.einstellungen.spenden.betrag + plus);
+    } else setzeBetrag(b.betrag);
+    return json(res, 200, { ok: true, betrag: daten.einstellungen.spenden.betrag });
+  }
+
+  if (p === '/api/spenden/test' && m === 'POST') {
+    const q = await body(req);
+    try { return json(res, 200, { ok: true, ...(await spenden.abrufenErgebnis(q)) }); }
+    catch (e) { return json(res, 200, { ok: false, fehler: e.message }); }
+  }
+  if (p === '/api/companion/test' && m === 'POST') {
+    const b = await body(req);
+    const einst = { ...daten.einstellungen.companion, ...b, aktiv: true };
+    const test = companion.erstelleMelder();
+    const st = await test.melde(einst, companionWerte(), true);
+    return json(res, 200, st);
+  }
+  if (p === '/api/spenden/jetzt' && m === 'POST') { await abfragen(); return json(res, 200, { ok: true, live }); }
+
+  if (m === 'GET' && !p.startsWith('/api/')) return statisch(req, res, p);
+  return json(res, 404, { fehler: 'Unbekannte Adresse.' });
+}
+
+const server = http.createServer((req, res) => {
+  route(req, res).catch((e) => json(res, 400, { fehler: e.message }));
+});
+
+// Opens the editor in the default browser (OPEN_BROWSER=1, set by start.bat / start.command).
+function oeffneBrowser(url) {
+  if (process.env.OPEN_BROWSER !== '1') return;
+  const { spawn } = require('child_process');
+  const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try { spawn(cmd, args, { stdio: 'ignore', detached: true }).unref(); } catch { /* browser is optional */ }
+}
+
+if (require.main === module) {
+  const editorUrl = `http://localhost:${PORT}/editor.html`;
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') {
+      console.log(`\n  Der Grafik-Server läuft bereits (Port ${PORT}). Der Editor wird geöffnet.`);
+      console.log('  Dieses Fenster kann geschlossen werden.\n');
+      oeffneBrowser(editorUrl);
+      setTimeout(() => process.exit(0), 500);
+    } else throw e;
+  });
+  server.listen(PORT, HOST, () => {
+    const base = `http://localhost:${PORT}`;
+    console.log('\n  Thommys Weihnachtskonzert – Grafik');
+    console.log(`  Editor:            ${base}/editor.html`);
+    console.log(`  OBS Browser-Quelle: ${base}/ausgabe.html   (1920 × 1080)`);
+    console.log(`  Daten:             ${DATA_FILE}`);
+    console.log('\n  Zum Beenden dieses Fenster schließen (oder Strg+C).\n');
+    oeffneBrowser(editorUrl);
+    planeAbfrage();
+    meldeCompanion(true);
+  });
+}
+
+module.exports = { server, planeAbfrage };
