@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einstellungen – Thommys Weihnachtskonzert</title>
+<link rel="stylesheet" href="grafik.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body class="seite-einstellungen">
+<div class="app">
+  <header>
+    <div class="mark"><b>THOMMYS</b><span>Weihnachtskonzert</span><em>Einstellungen</em></div>
+    <div class="status" id="saveStatus"><span class="dot ok"></span><span>Gespeichert</span></div>
+    <div class="status" id="connStatus"><span class="dot"></span><span>Verbinde …</span></div>
+    <button class="btn ghost sm" id="btnVerwerfen" disabled>Verwerfen</button>
+    <button class="btn primary sm" id="btnSpeichern" title="Strg + S" disabled>Speichern</button>
+    <a class="btn ghost sm" href="editor.html">← Zum Editor</a>
+  </header>
+
+  <main class="einst-grid">
+    <!-- ===== donation link ===== -->
+    <section class="card">
+      <h2>Spendenlink &amp; Ziel</h2>
+      <div class="einst-zwei">
+        <div class="stack">
+          <label class="f">Spendenlink (für den QR-Code)<input type="url" id="sLink" placeholder="https://…" spellcheck="false"></label>
+          <label class="f">Link als Text (kurz, optional, erscheint unter dem QR-Code)<input type="text" id="sLinkAnzeige" placeholder="z. B. kindertraeume.de/spenden"></label>
+          <label class="f">Spendenziel in € (0 = kein Ziel)<input type="number" id="sZiel" min="0" step="100"></label>
+          <p class="hint">Den QR-Code vor der Sendung mit dem Handy testen.</p>
+        </div>
+        <div class="qr-test">
+          <div id="qrBox"></div>
+          <div class="hint" id="qrText"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== automatic donation total ===== -->
+    <section class="card">
+      <h2>Automatischer Spendenstand</h2>
+      <div class="stack">
+        <label class="f">Quelle
+          <select id="qArt">
+            <option value="manuell">Manuell (im Editor eintippen)</option>
+            <option value="paypal">PayPal-Spendenaktion</option>
+            <option value="betterplace">betterplace.org</option>
+            <option value="json">Eigene JSON-Adresse</option>
+          </select>
+        </label>
+        <div class="stack" id="qPaypal">
+          <label class="f">Link der Spendenaktion<input type="url" id="qPaypalUrl" placeholder="https://www.paypal.com/pools/c/…" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" id="qZielUebernehmen">Spendenziel von PayPal übernehmen</label>
+          <div class="row"><button class="btn ghost sm" id="btnPaypalQr">Link auch für den QR-Code nutzen</button></div>
+          <p class="hint">Liest den öffentlichen Stand der Spendenaktion etwa einmal pro Minute. Das ist keine offizielle PayPal-Schnittstelle: Ändert PayPal die Seite, erscheint unten ein Fehler, dann den Betrag im Editor von Hand eintragen.</p>
+        </div>
+        <div class="stack" id="qBetterplace">
+          <label class="f">Art<select id="qBpTyp"><option value="fundraising_event">Spendenaktion</option><option value="project">Projekt</option></select></label>
+          <label class="f">ID (Zahl aus der betterplace-Adresse)<input type="text" id="qBpId" inputmode="numeric" placeholder="z. B. 47110"></label>
+        </div>
+        <div class="stack" id="qJson">
+          <label class="f">Adresse (liefert JSON)<input type="url" id="qUrl" placeholder="https://…"></label>
+          <label class="f">Pfad zum Betrag<input type="text" id="qPfad" placeholder="z. B. data.total"></label>
+          <label class="f">Faktor (0.01, wenn der Wert in Cent kommt)<input type="number" id="qFaktor" step="any"></label>
+        </div>
+        <label class="f" id="qIntervallWrap">Abruf alle … Sekunden<input type="number" id="qIntervall" min="10" step="5"></label>
+        <div class="row" id="qKnoepfe"><button class="btn sm" id="btnTest">Verbindung testen</button><button class="btn ghost sm" id="btnJetzt">Jetzt abrufen</button></div>
+        <div class="src-status" id="srcStatus">Manuell</div>
+        <p class="hint">Andere Programme können den Stand auch selbst senden: <code class="url" data-copy>/api/spendenstand?betrag=250</code> oder <code class="url" data-copy>/api/spendenstand?plus=50</code></p>
+      </div>
+    </section>
+
+    <!-- ===== Stream Deck ===== -->
+    <section class="card einst-breit">
+      <h2>Stream Deck (Bitfocus Companion)</h2>
+      <div class="einst-zwei">
+        <div class="stack">
+          <h3>Empfohlen: eigenes Companion-Modul</h3>
+          <a class="btn primary" id="btnModul" href="/download/companion-modul" download>Companion-Modul herunterladen</a>
+          <div class="hint" id="modulInfo"></div>
+          <ol class="schritte">
+            <li>In Companion links auf <b>Modules</b> → <b>Import module package</b> und die heruntergeladene <span class="kbd">.tgz</span>-Datei wählen.</li>
+            <li>Unter <b>Connections</b> die Verbindung <b>Weihnachtskonzert Grafik</b> hinzufügen. Rechner <code class="url inline" data-copy data-roh id="modHost"></code>, Port <code class="url inline" data-copy data-roh id="modPort"></code>.</li>
+            <li>Unter <b>Buttons → Presets → Weihnachtskonzert Grafik</b> die Tasten aufs Stream Deck ziehen. Rot heißt: gerade live.</li>
+          </ol>
+          <p class="hint">Neue oder umbenannte Grafiken erscheinen sofort in den Presets. Läuft Companion auf einem anderen Rechner, den Grafik-Server mit <span class="kbd">start-netzwerk</span> starten.</p>
+        </div>
+        <details class="einst-details">
+          <summary>Ohne Modul: Generic HTTP (aufklappen)</summary>
+          <div class="stack">
+          <p class="hint">Verbindung <b>Generic HTTP</b> anlegen, Basis-Adresse <code class="url inline" data-copy data-roh id="compBase"></code>. Pro Taste eine Aktion <b>GET</b> mit dem Pfad aus der Liste.</p>
+          <div class="comp-list" id="compList"></div>
+          <h3>Rote Taste, wenn live (nur Generic HTTP)</h3>
+          <label class="check"><input type="checkbox" id="cAktiv">Zustand an Companion melden</label>
+          <label class="f">Companion-Adresse (Rechner:Port)<input type="text" id="cAdresse" placeholder="127.0.0.1:8000"></label>
+          <div class="row"><button class="btn sm" id="btnCompTest">Verbindung testen</button></div>
+          <div class="src-status" id="compStatus">Aus</div>
+          <p class="hint">In Companion unter <b>Variables → Custom Variables</b> einmalig <span class="kbd">wk_live</span> und <span class="kbd">wk_logo</span> anlegen. Feedback je Taste: <b>internal: Variable: Check value</b>, Variable <span class="kbd">$(custom:wk_live)</span> gleich dem Kürzel, Hintergrund rot.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== general ===== -->
+    <section class="card">
+      <h2>Vollbilder</h2>
+      <div class="stack">
+        <label class="f">Fußzeile unten auf allen Vollbild-Grafiken<input type="text" id="eFuss" placeholder="leer = keine Fußzeile"></label>
+        <p class="hint">Zum Beispiel Ort und Datum.</p>
+      </div>
+    </section>
+    <section class="card">
+      <h2>OBS</h2>
+      <div class="stack">
+        <p class="hint">Browser-Quelle, Breite 1920, Höhe 1080, „Quelle herunterfahren, wenn nicht sichtbar“ aus. Diese Adresse:</p>
+        <code class="url" data-copy data-roh id="obsUrl"></code>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="qrcode.js"></script>
+<script src="render.js"></script>
+<script src="einstellungen.js"></script>
+</body>
+</html>

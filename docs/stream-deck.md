@@ -2,7 +2,7 @@
 
 ## Eigenes Companion-Modul (empfohlen)
 
-Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.1.0.tgz`. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
+Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.1.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
 
 **Installieren (einmalig):**
 1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.1.0.tgz` auswählen.
@@ -22,7 +22,7 @@ Neu bauen (nur nach Änderungen am Modul, braucht Internet): im Ordner `companio
 
 ## Stream Deck ohne Modul (Generic HTTP)
 
-Falls das Modul nicht passt, geht es auch mit dem eingebauten Companion-Modul „Generic HTTP“. Jede Grafik hat ein festes **Kürzel** (z. B. `thommy`, `opener`), das du im Formular ändern kannst. Tasten sprechen Grafiken über das Kürzel an. Deshalb bleiben sie richtig, auch wenn du die Reihenfolge im Editor änderst. Alle Pfade zum Kopieren stehen im Editor rechts unter **Stream Deck (Companion)**.
+Falls das Modul nicht passt, geht es auch mit dem eingebauten Companion-Modul „Generic HTTP“. Jede Grafik hat ein festes **Kürzel** (z. B. `thommy`, `opener`), das du im Formular ändern kannst. Tasten sprechen Grafiken über das Kürzel an. Deshalb bleiben sie richtig, auch wenn du die Reihenfolge im Editor änderst. Alle Pfade zum Kopieren stehen in den **Einstellungen** (⚙ oben rechts im Editor) unter „Ohne Modul: Generic HTTP“.
 
 ### 1. Verbindung anlegen (einmalig)
 
@@ -43,7 +43,7 @@ Ohne `?toggle` blendet die Taste nur ein. Weitere Pfade: `/api/logo/an`, `/api/l
 ### 3. Rote Taste, solange die Grafik live ist (optional)
 
 1. In Companion unter **Variables → Custom Variables** zwei Variablen anlegen: `wk_live` und `wk_logo`.
-2. Im Editor unter **Stream Deck (Companion)** das Häkchen **„Zustand an Companion melden“** setzen. Die Adresse bleibt `127.0.0.1:8000`, wenn Companion auf demselben Rechner läuft. Dann **Verbindung testen** und **Speichern**.
+2. In den **Einstellungen** unter **Stream Deck** (Generic HTTP aufklappen) das Häkchen **„Zustand an Companion melden“** setzen. Die Adresse bleibt `127.0.0.1:8000`, wenn Companion auf demselben Rechner läuft. Dann **Verbindung testen** und **Speichern**.
 3. Pro Taste ein Feedback **internal: Variable: Check value** anlegen: Variable `$(custom:wk_live)`, gleich dem Kürzel (z. B. `opener`), Stil Hintergrund rot. Für die Logo-Taste `$(custom:wk_logo)` gleich `an`.
 
 Der Grafik-Server schreibt bei jeder Änderung das Kürzel der laufenden Grafik in `wk_live` (oder `aus`) und den Zustand der Logo-Ecke in `wk_logo` (`an`/`aus`). Das gilt auch, wenn im Editor oder über die Standzeit ausgeblendet wird.

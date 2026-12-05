@@ -116,7 +116,7 @@ $('#formCard').addEventListener('input', (e) => {
   if (el.dataset.feld) g.felder[el.dataset.feld] = el.type === 'checkbox' ? el.checked : el.value;
   else if (el.dataset.meta === 'name') g.name = el.value;
   else if (el.dataset.meta === 'standzeit') g.standzeit = Math.max(0, Number(el.value) || 0);
-  else if (el.dataset.meta === 'kuerzel') { g.kuerzel = el.value.trim().toLowerCase(); pruefeKuerzel(); renderCompanion(); }
+  else if (el.dataset.meta === 'kuerzel') { g.kuerzel = el.value.trim().toLowerCase(); pruefeKuerzel(); }
   else return;
   formFuer = JSON.stringify(g) + auswahl;
   renderListe(); renderVorschau(); renderSpeicherStatus(); renderLive();
@@ -286,6 +286,8 @@ function countdown() {
 setInterval(() => server && countdown(), 250);
 
 // ---------- donations ----------
+// Link, goal, automatic source, Stream Deck and footer live on the settings page (einstellungen.html).
+// Here only the live total and the extra amount (e.g. the donation box on site).
 const sp = () => entwurf.einstellungen.spenden;
 function renderSpenden() {
   const s = server.daten.einstellungen.spenden;
@@ -294,57 +296,21 @@ function renderSpenden() {
   $('#betragBar').style.width = st.prozent + '%';
   $('#betragSub').textContent = (st.ziel ? `${Math.floor(st.prozent)} % von ${euro(st.ziel)}` : 'Kein Ziel gesetzt') +
     (Number(s.zusatz) ? ` · davon ${euro(s.zusatz)} Zusatz` : '');
-
-  // settings fields (do not overwrite a field the user is typing in)
-  const e = sp(), q = e.quelle;
-  const setze = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ''; };
-  setze('#eFuss', entwurf.einstellungen.fusszeile);
-  setze('#sLink', e.link); setze('#sLinkAnzeige', e.linkAnzeige); setze('#sZiel', e.ziel); setze('#sZusatz', e.zusatz);
-  setze('#qPaypalUrl', q.paypalUrl); if (document.activeElement !== $('#qZielUebernehmen')) $('#qZielUebernehmen').checked = !!q.zielUebernehmen;
-  $('#qPaypal').hidden = q.art !== 'paypal';
-  $('#qIntervall').min = q.art === 'paypal' ? 60 : 10;
-  setze('#qArt', q.art); setze('#qBpTyp', q.betterplaceTyp); setze('#qBpId', q.betterplaceId); setze('#qUrl', q.url); setze('#qPfad', q.pfad); setze('#qFaktor', q.faktor); setze('#qIntervall', q.intervall);
-  $('#qBetterplace').hidden = q.art !== 'betterplace';
-  $('#qJson').hidden = q.art !== 'json';
-  $('#qIntervallWrap').hidden = q.art === 'manuell';
-  $('#btnJetzt').hidden = q.art === 'manuell';
-  $('#btnTest').hidden = q.art === 'manuell';
+  const z = $('#sZusatz');
+  if (document.activeElement !== z) z.value = sp().zusatz ?? '';
 
   const ss = server.live.spendenStatus || {};
-  const qs = server.daten.einstellungen.spenden.quelle;
+  const qs = s.quelle;
   const el = $('#srcStatus');
-  el.className = 'src-status ' + (qs.art === 'manuell' ? '' : ss.ok ? 'ok' : 'err');
-  el.textContent = qs.art === 'manuell' ? 'Manuell – Betrag oben eintippen.' :
-    (ss.ok ? 'Verbunden' : 'Fehler: ' + ss.meldung) + (ss.ok && ss.anzahl != null ? ` · ${ss.anzahl} ${ss.anzahl === 1 ? 'Spende' : 'Spenden'}` : '') +
-    (ss.zeit ? ` · ${new Date(ss.zeit).toLocaleTimeString('de-DE')}` : '');
+  el.hidden = qs.art === 'manuell';
+  el.className = 'src-status ' + (ss.ok ? 'ok' : 'err');
+  el.textContent = (ss.ok ? 'Automatisch: verbunden' : 'Automatisch: Fehler – ' + ss.meldung) + (ss.zeit ? ` · ${new Date(ss.zeit).toLocaleTimeString('de-DE')}` : '');
   $('#quelleHinweis').textContent = qs.art === 'manuell' ? '' : 'Automatische Quelle aktiv: Ein eingetippter Betrag wird beim nächsten Abruf überschrieben. Bar-Spenden als Zusatzbetrag eintragen.';
 }
-const spendenFeld = (id, fn) => $(id).addEventListener('input', (ev) => { fn(ev.target.value); renderVorschau(); renderSpeicherStatus(); renderListe(); renderSpenden(); renderLive(); renderUebersicht(); });
-spendenFeld('#eFuss', (v) => { entwurf.einstellungen.fusszeile = v; });
-spendenFeld('#sLink', (v) => { sp().link = v.trim(); });
-spendenFeld('#sLinkAnzeige', (v) => { sp().linkAnzeige = v; });
-spendenFeld('#sZiel', (v) => { sp().ziel = Math.max(0, Number(v) || 0); });
-spendenFeld('#sZusatz', (v) => { sp().zusatz = Math.max(0, Number(v) || 0); });
-spendenFeld('#qArt', (v) => {
-  const q = sp().quelle;
-  q.art = v;
-  if (v === 'paypal' && !(q.intervall >= 60)) q.intervall = 60; // PayPal: at most once a minute
+$('#sZusatz').addEventListener('input', (ev) => {
+  sp().zusatz = Math.max(0, Number(ev.target.value) || 0);
+  renderVorschau(); renderSpeicherStatus(); renderListe(); renderLive(); renderUebersicht();
 });
-spendenFeld('#qPaypalUrl', (v) => { sp().quelle.paypalUrl = v.trim(); });
-$('#qZielUebernehmen').addEventListener('input', (ev) => { sp().quelle.zielUebernehmen = ev.target.checked; renderSpeicherStatus(); renderLive(); });
-$('#btnPaypalQr').addEventListener('click', () => {
-  const url = sp().quelle.paypalUrl;
-  if (!url) { toast('Erst den Link der Spendenaktion eintragen.', true); return; }
-  sp().link = url; // shown under the QR code as "paypal.com/pools/c/…" unless a short text is set
-  renderSpenden(); renderVorschau(); renderSpeicherStatus(); renderLive();
-  toast('QR-Code zeigt jetzt auf die Spendenaktion – mit „Speichern“ übernehmen');
-});
-spendenFeld('#qBpTyp', (v) => { sp().quelle.betterplaceTyp = v; });
-spendenFeld('#qBpId', (v) => { sp().quelle.betterplaceId = v.trim(); });
-spendenFeld('#qUrl', (v) => { sp().quelle.url = v.trim(); });
-spendenFeld('#qPfad', (v) => { sp().quelle.pfad = v.trim(); });
-spendenFeld('#qFaktor', (v) => { sp().quelle.faktor = Number(v) || 1; });
-spendenFeld('#qIntervall', (v) => { const min = sp().quelle.art === 'paypal' ? 60 : 10; sp().quelle.intervall = Math.max(min, Number(v) || min); });
 
 async function setzeBetrag(wert) {
   try { await api('POST', '/api/spendenstand', wert); $('#inBetrag').value = ''; toast('Spendenstand aktualisiert'); }
@@ -359,22 +325,9 @@ $('#inBetrag').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#b
 $('#quick').innerHTML = [10, 50, 100, 500].map((n) => `<button class="btn ghost sm" data-plus="${n}">+${n} €</button>`).join('') + '<button class="btn ghost sm" data-plus="-10">−10 €</button>';
 $('#quick').addEventListener('click', (e) => { const b = e.target.closest('[data-plus]'); if (b) setzeBetrag({ plus: Number(b.dataset.plus) }); });
 
-$('#btnTest').addEventListener('click', async () => {
-  const el = $('#srcStatus'); el.className = 'src-status'; el.textContent = 'Teste …';
-  const r = await api('POST', '/api/spenden/test', sp().quelle).catch((e) => ({ ok: false, fehler: e.message }));
-  el.className = 'src-status ' + (r.ok ? 'ok' : 'err');
-  el.textContent = r.ok
-    ? `Test erfolgreich: ${euro(r.betrag)}${r.ziel ? ` von ${euro(r.ziel)}` : ''}${r.anzahl != null ? ` · ${r.anzahl} Spenden` : ''}. Mit „Speichern“ aktivieren.`
-    : 'Test fehlgeschlagen: ' + r.fehler;
-});
-$('#btnJetzt').addEventListener('click', () => api('POST', '/api/spenden/jetzt').then(() => toast('Abgerufen')).catch((e) => toast(e.message, true)));
-
-// copy URLs
 $('#obsUrl').textContent = location.origin + '/ausgabe.html';
-$('#compBase').textContent = location.origin;
-$('#compBase').dataset.roh = '';
 
-// ---------- Stream Deck (Companion) ----------
+// ---------- Kürzel (Stream Deck short name) ----------
 const kuerzelGueltig = (k) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(k) && !/^\d+$/.test(k);
 function pruefeKuerzel() {
   const h = $('#kuerzelHinweis'); if (!h) return;
@@ -387,33 +340,6 @@ function pruefeKuerzel() {
     : `Stream-Deck-Pfad: /api/zeigen/${k}?toggle`;
   h.style.color = k && (!kuerzelGueltig(k) || doppelt) ? 'var(--warn)' : '';
 }
-function renderCompanion() {
-  const d = server.daten, live = server.live;
-  const zeile = (name, pfad, wert, aktiv) => `<div class="comp-row${aktiv ? ' is-live' : ''}">
-      <span class="comp-name">${esc(name)}${wert ? `<small>Feedback: wk_${wert}</small>` : ''}</span>
-      <code class="url" data-copy data-roh title="Klicken zum Kopieren">${esc(pfad)}</code></div>`;
-  $('#compList').innerHTML = d.grafiken.map((g) => zeile(g.name, `/api/zeigen/${g.kuerzel}?toggle`, `live = ${g.kuerzel}`, live.aktiv === g.id)).join('') +
-    zeile('Alles ausblenden', '/api/aus', '', false) +
-    zeile('Logo-Ecke an/aus', '/api/logo/toggle', 'logo = an', live.bug);
-  const c = entwurf.einstellungen.companion || {};
-  const setze = (id, v, prop = 'value') => { const el = $(id); if (document.activeElement !== el) el[prop] = v; };
-  setze('#cAktiv', !!c.aktiv, 'checked'); setze('#cAdresse', c.adresse || '');
-  const st = live.companionStatus || {};
-  const sc = d.einstellungen.companion || {};
-  const el = $('#compStatus');
-  el.className = 'src-status ' + (!sc.aktiv ? '' : st.ok ? 'ok' : 'err');
-  el.textContent = !sc.aktiv ? 'Aus – Tasten funktionieren trotzdem, nur ohne rote Live-Anzeige.'
-    : (st.ok ? 'Verbunden' : 'Fehler: ' + st.meldung) + (st.zeit ? ` · ${new Date(st.zeit).toLocaleTimeString('de-DE')}` : '');
-}
-const compEinst = () => (entwurf.einstellungen.companion ||= { aktiv: false, adresse: '127.0.0.1:8000' });
-$('#cAktiv').addEventListener('input', (e) => { compEinst().aktiv = e.target.checked; renderSpeicherStatus(); renderLive(); });
-$('#cAdresse').addEventListener('input', (e) => { compEinst().adresse = e.target.value.trim(); renderSpeicherStatus(); renderLive(); });
-$('#btnCompTest').addEventListener('click', async () => {
-  const el = $('#compStatus'); el.className = 'src-status'; el.textContent = 'Teste …';
-  const r = await api('POST', '/api/companion/test', { adresse: compEinst().adresse }).catch((e) => ({ ok: false, meldung: e.message }));
-  el.className = 'src-status ' + (r.ok ? 'ok' : 'err');
-  el.textContent = r.ok ? 'Test erfolgreich: Companion hat wk_live und wk_logo bekommen. Mit „Speichern“ aktivieren.' : 'Test fehlgeschlagen: ' + r.meldung;
-});
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]'); if (!c) return;
   const text = 'roh' in c.dataset || !c.textContent.startsWith('/') ? c.textContent : location.origin + c.textContent;
@@ -595,7 +521,7 @@ function renderAlles() {
   if (!server || !entwurf) return;
   if (auswahl && !grafik(auswahl)) auswahl = null;
   if (!auswahl && entwurf.grafiken.length) auswahl = entwurf.grafiken[0].id;
-  renderListe(); renderFormular(); renderVorschau(); renderLive(); renderSpenden(); renderCompanion(); renderSpeicherStatus(); pruefeKuerzel();
+  renderListe(); renderFormular(); renderVorschau(); renderLive(); renderSpenden(); renderSpeicherStatus(); pruefeKuerzel();
   renderUebersicht();
 }
 
@@ -607,7 +533,12 @@ function verbinden() {
     const warDirty = istDirty();
     server = neu;
     if (!entwurf || !warDirty) entwurf = clone(neu.daten);
-    else entwurf.einstellungen.spenden.betrag = neu.daten.einstellungen.spenden.betrag;
+    else {
+      // unsaved edits here: keep our graphics and extra amount, take everything else (settings page, total) from the server
+      const zusatz = entwurf.einstellungen.spenden.zusatz;
+      entwurf.einstellungen = clone(neu.daten.einstellungen);
+      entwurf.einstellungen.spenden.zusatz = zusatz;
+    }
     renderAlles();
   });
   es.onerror = () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; };

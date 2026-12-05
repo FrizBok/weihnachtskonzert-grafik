@@ -25,6 +25,7 @@ Die Tests laufen außerdem automatisch auf GitHub bei jedem Push und jedem Pull 
 | `lib/spenden.js` | Quellen für den Spendenstand (PayPal, betterplace, JSON) |
 | `lib/companion.js` | Kürzel und Live-Rückmeldung an Bitfocus Companion |
 | `public/editor.*` | Oberfläche (Editor und Übersicht) |
+| `public/einstellungen.*` | Einstellungsseite (Spenden, Stream Deck, Fußzeile) |
 | `public/ausgabe.html` | OBS-Ausgabe |
 | `public/render.js`, `public/grafik.css` | Grafiktypen und Aussehen aller Grafiken (gemeinsam für Vorschau und Sendung) |
 | `public/qrcode.js` | QR-Erzeugung (qrcode-generator, MIT, Kazuhiko Arase) |

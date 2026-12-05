@@ -16,6 +16,7 @@
     <div class="seg" id="modusSeg" role="group" aria-label="Ansicht">
       <button data-modus="editor" class="is-on">Editor</button><button data-modus="uebersicht">Übersicht &amp; Ablauf</button>
     </div>
+    <a class="btn ghost sm" href="einstellungen.html" target="wk-einstellungen" title="Spendenlink, automatischer Spendenstand, Stream Deck, Companion-Modul">⚙ Einstellungen</a>
     <button class="btn ghost sm" id="btnExport" title="Alle Grafiken und Einstellungen als Datei sichern">Exportieren</button>
     <label class="btn ghost sm" title="Gesicherte Datei laden (ersetzt alles)">Importieren<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
     <span class="confirm" id="importConfirm">Alles ersetzen? <button class="btn danger sm" id="importYes">Ja, ersetzen</button><button class="btn ghost sm" id="importNo">Abbrechen</button></span>
@@ -30,7 +31,7 @@
       </div>
       <input type="search" class="suche" id="sucheListe" placeholder="Suchen: Name, Text, Kürzel …" aria-label="Grafiken durchsuchen" spellcheck="false">
       <div id="list"></div>
-      <p class="hint">Stream-Deck-Tasten sprechen Grafiken über ihr Kürzel an (siehe rechts „Stream Deck“). So bleiben sie richtig, auch wenn du die Reihenfolge änderst.</p>
+      <p class="hint">Stream-Deck-Tasten sprechen Grafiken über ihr Kürzel an (siehe <a href="einstellungen.html" target="wk-einstellungen">Einstellungen</a>). So bleiben sie richtig, auch wenn du die Reihenfolge änderst.</p>
     </section>
 
     <!-- ===== preview + form ===== -->
@@ -88,73 +89,10 @@
       <div class="quick" id="quick"></div>
       <p class="hint" id="quelleHinweis"></p>
 
-      <details id="detSpenden" open>
-        <summary>Spenden-Einstellungen</summary>
-        <div class="stack">
-          <label class="f">Spendenlink (für den QR-Code)<input type="url" id="sLink" placeholder="https://…"></label>
-          <label class="f">Link als Text (kurz, optional)<input type="text" id="sLinkAnzeige" placeholder="z. B. kindertraeume.de/spenden"></label>
-          <label class="f">Spendenziel in €<input type="number" id="sZiel" min="0" step="100"></label>
-          <label class="f">Zusatzbetrag in € (z. B. Spendendose vor Ort)<input type="number" id="sZusatz" min="0" step="10"></label>
-          <p class="hint">Den QR-Code vor der Sendung mit dem Handy testen. Änderungen hier mit „Speichern“ übernehmen.</p>
-        </div>
-      </details>
+      <label class="f zusatz">Zusatzbetrag in € (z. B. Spendendose vor Ort, wird immer addiert)<input type="number" id="sZusatz" min="0" step="10"></label>
+      <div class="src-status" id="srcStatus" hidden></div>
 
-      <details id="detFuss">
-        <summary>Fußzeile der Vollbilder</summary>
-        <div class="stack">
-          <label class="f">Text unten auf allen Vollbild-Grafiken<input type="text" id="eFuss" placeholder="leer = keine Fußzeile"></label>
-          <p class="hint">Zum Beispiel Ort und Datum. Änderungen hier mit „Speichern“ übernehmen.</p>
-        </div>
-      </details>
-
-      <details id="detQuelle">
-        <summary>Automatischer Spendenstand</summary>
-        <div class="stack">
-          <label class="f">Quelle
-            <select id="qArt">
-              <option value="manuell">Manuell (eintippen)</option>
-              <option value="paypal">PayPal-Spendenaktion</option>
-              <option value="betterplace">betterplace.org</option>
-              <option value="json">Eigene JSON-Adresse</option>
-            </select>
-          </label>
-          <div class="stack" id="qPaypal">
-            <label class="f">Link der Spendenaktion<input type="url" id="qPaypalUrl" placeholder="https://www.paypal.com/pools/c/…" spellcheck="false"></label>
-            <label class="check"><input type="checkbox" id="qZielUebernehmen">Spendenziel von PayPal übernehmen</label>
-            <div class="row"><button class="btn ghost sm" id="btnPaypalQr">Link auch für den QR-Code nutzen</button></div>
-            <p class="hint">Liest den öffentlichen Stand der Spendenaktion etwa einmal pro Minute. Das ist keine offizielle PayPal-Schnittstelle: Ändert PayPal die Seite, erscheint unten ein Fehler, dann den Betrag von Hand eintragen.</p>
-          </div>
-          <div class="stack" id="qBetterplace">
-            <label class="f">Art<select id="qBpTyp"><option value="fundraising_event">Spendenaktion</option><option value="project">Projekt</option></select></label>
-            <label class="f">ID (Zahl aus der betterplace-Adresse)<input type="text" id="qBpId" inputmode="numeric" placeholder="z. B. 47110"></label>
-          </div>
-          <div class="stack" id="qJson">
-            <label class="f">Adresse (liefert JSON)<input type="url" id="qUrl" placeholder="https://…"></label>
-            <label class="f">Pfad zum Betrag<input type="text" id="qPfad" placeholder="z. B. data.total"></label>
-            <label class="f">Faktor (0.01, wenn der Wert in Cent kommt)<input type="number" id="qFaktor" step="any"></label>
-          </div>
-          <label class="f" id="qIntervallWrap">Abruf alle … Sekunden<input type="number" id="qIntervall" min="10" step="5"></label>
-          <div class="row"><button class="btn sm" id="btnTest">Verbindung testen</button><button class="btn ghost sm" id="btnJetzt">Jetzt abrufen</button></div>
-          <div class="src-status" id="srcStatus">Manuell</div>
-          <p class="hint">Andere Programme können den Stand auch selbst senden: <code class="url" data-copy>/api/spendenstand?betrag=12480</code> oder <code class="url" data-copy>/api/spendenstand?plus=50</code></p>
-        </div>
-      </details>
-
-      <details id="detCompanion">
-        <summary>Stream Deck (Companion)</summary>
-        <div class="stack">
-          <p class="hint tip"><b>Empfohlen:</b> das eigene Companion-Modul aus dem Ordner <span class="kbd">companion-modul</span> (Datei <span class="kbd">weihnachtskonzert-grafik-1.1.0.tgz</span>). Es bringt fertige Tasten mit Icons und roter Live-Anzeige mit. Die Anleitung steht in <span class="kbd">docs/stream-deck.md</span>. Die Einstellungen unten brauchst du dann nicht.</p>
-          <h3>Ohne Modul: Generic HTTP</h3>
-          <p class="hint">In Companion eine Verbindung <b>Generic HTTP</b> anlegen, Basis-Adresse <code class="url inline" data-copy id="compBase"></code>. Pro Taste eine Aktion <b>GET</b> mit dem Pfad aus der Liste.</p>
-          <div class="comp-list" id="compList"></div>
-          <h3>Rote Taste, wenn live (nur Generic HTTP)</h3>
-          <label class="check"><input type="checkbox" id="cAktiv">Zustand an Companion melden</label>
-          <label class="f">Companion-Adresse (Rechner:Port)<input type="text" id="cAdresse" placeholder="127.0.0.1:8000"></label>
-          <div class="row"><button class="btn sm" id="btnCompTest">Verbindung testen</button></div>
-          <div class="src-status" id="compStatus">Aus</div>
-          <p class="hint">In Companion unter <b>Variables → Custom Variables</b> einmalig <span class="kbd">wk_live</span> und <span class="kbd">wk_logo</span> anlegen. Feedback je Taste: <b>internal: Variable: Check value</b>, Variable <span class="kbd">$(custom:wk_live)</span> gleich dem Kürzel, Hintergrund rot. Änderungen hier mit „Speichern“ übernehmen.</p>
-        </div>
-      </details>
+      <p class="hint einst-hinweis">Spendenlink, Spendenziel, automatischer Spendenstand, Stream Deck und Fußzeile: <a href="einstellungen.html" target="wk-einstellungen">Einstellungen öffnen</a></p>
 
       <details>
         <summary>OBS</summary>
