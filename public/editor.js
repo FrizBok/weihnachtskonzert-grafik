@@ -3,7 +3,7 @@
 
 const $ = (s) => document.querySelector(s);
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const { TYPEN, esc, euro } = WK;
+const { TYPEN, esc, euro, standardFelder } = WK;
 
 let server = null;        // last state from the server { daten, live }
 let entwurf = null;       // working copy (unsaved edits live here)
@@ -32,29 +32,6 @@ function grafikDirty(id) {
   return !b || JSON.stringify(a) !== JSON.stringify(b);
 }
 const neueId = () => 'g' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
-const parseBetrag = (s) => {
-  s = String(s).replace(/[^\d.,-]/g, '');
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  return parseFloat(s);
-};
-
-function standardFelder(typ) {
-  const f = {};
-  for (const [k, , art] of TYPEN[typ].felder) f[k] = art === 'bool' ? true : art === 'bg' ? 'nacht' : '';
-  const vorlagen = {
-    person: { name: 'Vorname Nachname', rolle: 'Gesang' },
-    titel: { kicker: 'Jetzt live', titel: 'Liedtitel', info: 'Interpret' },
-    opener: { oben: 'THOMMYS', script: 'Weihnachtskonzert', unten: 'Benefiz-Gala · Live aus dem Löwenbräukeller München' },
-    spende: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', info: 'Jeder Euro schenkt Kinderträume – Danke!' },
-    'fs-qr': { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Code mit dem Handy scannen' },
-    'fs-stand': { kicker: 'Danke!', titel: 'Bisher gespendet', text: 'für Kinderträume e.V.' },
-    'fs-kombi': { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Jeder Euro schenkt Kinderträume' },
-    'fs-pause': { kicker: 'Kleine Pause', titel: 'Gleich geht’s weiter', text: 'Gleich spielen wir weiter' },
-    'fs-ende': { kicker: 'Von Herzen', titel: 'Danke fürs Zuschauen', text: 'Frohe Weihnachten aus München' },
-  };
-  return Object.assign(f, vorlagen[typ]);
-}
 
 // ---------- list ----------
 function renderListe() {
@@ -300,6 +277,7 @@ function renderSpenden() {
   // settings fields (do not overwrite a field the user is typing in)
   const e = sp(), q = e.quelle;
   const setze = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ''; };
+  setze('#eFuss', entwurf.einstellungen.fusszeile);
   setze('#sLink', e.link); setze('#sLinkAnzeige', e.linkAnzeige); setze('#sZiel', e.ziel); setze('#sZusatz', e.zusatz);
   setze('#qPaypalUrl', q.paypalUrl); if (document.activeElement !== $('#qZielUebernehmen')) $('#qZielUebernehmen').checked = !!q.zielUebernehmen;
   $('#qPaypal').hidden = q.art !== 'paypal';
@@ -320,7 +298,8 @@ function renderSpenden() {
     (ss.zeit ? ` · ${new Date(ss.zeit).toLocaleTimeString('de-DE')}` : '');
   $('#quelleHinweis').textContent = qs.art === 'manuell' ? '' : 'Automatische Quelle aktiv: Ein eingetippter Betrag wird beim nächsten Abruf überschrieben. Bar-Spenden als Zusatzbetrag eintragen.';
 }
-const spendenFeld = (id, fn) => $(id).addEventListener('input', (ev) => { fn(ev.target.value); renderVorschau(); renderSpeicherStatus(); renderListe(); renderSpenden(); renderLive(); });
+const spendenFeld = (id, fn) => $(id).addEventListener('input', (ev) => { fn(ev.target.value); renderVorschau(); renderSpeicherStatus(); renderListe(); renderSpenden(); renderLive(); renderUebersicht(); });
+spendenFeld('#eFuss', (v) => { entwurf.einstellungen.fusszeile = v; });
 spendenFeld('#sLink', (v) => { sp().link = v.trim(); });
 spendenFeld('#sLinkAnzeige', (v) => { sp().linkAnzeige = v; });
 spendenFeld('#sZiel', (v) => { sp().ziel = Math.max(0, Number(v) || 0); });
@@ -351,9 +330,9 @@ async function setzeBetrag(wert) {
   catch (e) { toast(e.message, true); }
 }
 $('#btnBetrag').addEventListener('click', () => {
-  const n = parseBetrag($('#inBetrag').value);
-  if (Number.isNaN(n)) { toast('Bitte eine Zahl eingeben, z. B. 12480', true); return; }
-  setzeBetrag({ betrag: n });
+  const eingabe = $('#inBetrag').value.trim();
+  if (!eingabe) { toast('Bitte eine Zahl eingeben, z. B. 12480', true); return; }
+  setzeBetrag({ betrag: eingabe }); // the server understands 12480, 12.480 and 12.480,50
 });
 $('#inBetrag').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnBetrag').click(); });
 $('#quick').innerHTML = [10, 50, 100, 500].map((n) => `<button class="btn ghost sm" data-plus="${n}">+${n} €</button>`).join('') + '<button class="btn ghost sm" data-plus="-10">−10 €</button>';
@@ -370,7 +349,6 @@ $('#btnTest').addEventListener('click', async () => {
 $('#btnJetzt').addEventListener('click', () => api('POST', '/api/spenden/jetzt').then(() => toast('Abgerufen')).catch((e) => toast(e.message, true)));
 
 // copy URLs
-document.querySelectorAll('[data-pfad]').forEach((c) => { c.textContent = location.origin + c.dataset.pfad; });
 $('#obsUrl').textContent = location.origin + '/ausgabe.html';
 $('#compBase').textContent = location.origin;
 $('#compBase').dataset.roh = '';
@@ -430,12 +408,172 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && !inFeld) ausblenden();
 });
 
+// ---------- overview & running order ----------
+// All graphics as tiles with a small static preview. The order of the tiles is the running order
+// (the same order as the list and the Stream Deck numbers); it changes only with "Speichern".
+let modus = localStorage.getItem('wk-modus') === 'uebersicht' ? 'uebersicht' : 'editor';
+let uebersichtSig = null;
+function setzeModus(m) {
+  modus = m;
+  localStorage.setItem('wk-modus', m);
+  document.body.classList.toggle('modus-uebersicht', m === 'uebersicht');
+  $('#uebersicht').hidden = m !== 'uebersicht';
+  $('#modusSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.dataset.modus === m));
+  uebersichtSig = null;
+  if (m === 'editor') { formFuer = null; renderAlles(); } else renderUebersicht();
+}
+$('#modusSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setzeModus(b.dataset.modus); });
+
+function naechsteNach(id) {
+  const i = entwurf.grafiken.findIndex((g) => g.id === id);
+  return entwurf.grafiken[i + 1] || null;
+}
+
+function renderUebersicht() {
+  if (modus !== 'uebersicht' || !server || !entwurf) return;
+  const live = server.live;
+  const naechste = auswahl && naechsteNach(auswahl);
+  $('#ueNaechste').disabled = !naechste;
+  $('#ueNaechste').title = naechste ? `Blendet „${naechste.name}“ ein` : 'Die ausgewählte Grafik ist die letzte im Ablauf.';
+  $('#ueSpeichern').disabled = !istDirty();
+  // rebuild the tiles only when something they show has changed
+  const sig = JSON.stringify([entwurf.grafiken, entwurf.einstellungen, live.aktiv, auswahl, server.daten.grafiken.map((g) => g.id)]);
+  if (sig === uebersichtSig) return;
+  uebersichtSig = sig;
+
+  const box = $('#kacheln');
+  box.innerHTML = '';
+  entwurf.grafiken.forEach((g, i) => {
+    const t = TYPEN[g.typ];
+    if (!t) return;
+    const k = document.createElement('div');
+    k.className = 'kachel' + (g.id === auswahl ? ' sel' : '') + (live.aktiv === g.id ? ' live' : '') + (naechste && naechste.id === g.id ? ' next' : '');
+    k.dataset.id = g.id;
+    k.draggable = true;
+    k.tabIndex = 0;
+    k.innerHTML = `
+      <div class="k-screen ${t.gruppe === 'vollbild' ? '' : 'bg-plakat'}"></div>
+      <div class="k-nr">${i + 1}</div>
+      <div class="k-badges">${live.aktiv === g.id ? '<span class="pill live">Live</span>' : ''}${naechste && naechste.id === g.id ? '<span class="pill next">Als Nächstes</span>' : ''}${grafikDirty(g.id) ? '<span class="pill dirty" title="Nicht gespeichert">●</span>' : ''}</div>
+      <div class="k-info">
+        <span class="k-name">${esc(g.name || '(ohne Namen)')}</span>
+        <small>${esc(t.label)} · ${g.standzeit > 0 ? g.standzeit + ' s' : 'bis Ausblenden'}${g.kuerzel ? ' · ' + esc(g.kuerzel) : ''}</small>
+      </div>
+      <div class="k-tools">
+        <button class="btn ghost sm" data-k="links" title="Im Ablauf nach vorne"${i === 0 ? ' disabled' : ''}>◀</button>
+        <button class="btn ghost sm" data-k="rechts" title="Im Ablauf nach hinten"${i === entwurf.grafiken.length - 1 ? ' disabled' : ''}>▶</button>
+        <button class="btn ghost sm" data-k="bearbeiten">Bearbeiten</button>
+        <button class="btn sm ${live.aktiv === g.id ? '' : 'k-take'}" data-k="live">${live.aktiv === g.id ? 'Ausblenden' : 'Einblenden'}</button>
+      </div>`;
+    box.appendChild(k);
+    // static mini preview: the real graphic at 1920×1080, scaled down
+    const stage = document.createElement('div');
+    stage.className = 'wk-stage static';
+    const el = WK.build(g, entwurf.einstellungen);
+    stage.appendChild(el);
+    k.querySelector('.k-screen').appendChild(stage);
+    WK.fertigstellen(el, entwurf.einstellungen, 0);
+    el.classList.add('on');
+    if (t.gruppe === 'bauchbinde') {
+      // area of the lower third in 1920×1080 coordinates (bounding box also covers CSS transforms)
+      const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), f = sr.width / 1920;
+      if (f > 0) stage.dataset.ausschnitt = JSON.stringify([(r.left - sr.left) / f, (r.top - sr.top) / f, r.width / f, r.height / f]);
+    }
+  });
+  if (!entwurf.grafiken.length) box.innerHTML = '<div class="empty">Noch keine Grafiken. Im Editor mit „+ Neu“ anlegen.</div>';
+  skaliereKacheln();
+}
+// Fullscreen boards are shown whole; lower thirds are zoomed in on their own area so the text stays legible.
+function skaliereKacheln() {
+  const s = $('#kacheln .k-screen');
+  if (!s) return;
+  const basis = s.clientWidth / 1920;
+  document.querySelectorAll('#kacheln .wk-stage').forEach((stage) => {
+    let zoom = 1, x = 0, y = 0;
+    if (stage.dataset.ausschnitt) {
+      const [l, t, w, h] = JSON.parse(stage.dataset.ausschnitt);
+      const rand = 60;
+      zoom = Math.max(1, Math.min(2.4, 1920 / (w + 2 * rand), 1080 / (h + 2 * rand)));
+      // centre the graphic, but never show anything beyond the frame
+      x = Math.min(0, Math.max(1920 - 1920 * zoom, 960 - (l + w / 2) * zoom));
+      y = Math.min(0, Math.max(1080 - 1080 * zoom, 540 - (t + h / 2) * zoom));
+    }
+    stage.style.transform = `translate(${x * basis}px, ${y * basis}px) scale(${basis * zoom})`;
+  });
+}
+new ResizeObserver(skaliereKacheln).observe($('#kacheln'));
+
+function verschiebe(id, nachIndex) {
+  const liste = entwurf.grafiken;
+  const von = liste.findIndex((g) => g.id === id);
+  if (von < 0 || nachIndex < 0 || nachIndex >= liste.length || von === nachIndex) return;
+  const [g] = liste.splice(von, 1);
+  liste.splice(nachIndex, 0, g);
+  renderAlles();
+}
+
+$('#kacheln').addEventListener('click', (e) => {
+  const k = e.target.closest('.kachel'); if (!k) return;
+  const id = k.dataset.id;
+  const aktion = e.target.closest('[data-k]')?.dataset.k;
+  const i = entwurf.grafiken.findIndex((g) => g.id === id);
+  if (aktion === 'links') return verschiebe(id, i - 1);
+  if (aktion === 'rechts') return verschiebe(id, i + 1);
+  auswahl = id; formFuer = null;
+  if (aktion === 'bearbeiten') return setzeModus('editor');
+  if (aktion === 'live') return server.live.aktiv === id ? ausblenden() : einblenden();
+  renderAlles();
+});
+$('#kacheln').addEventListener('dblclick', (e) => {
+  const k = e.target.closest('.kachel');
+  if (k && !e.target.closest('button')) { auswahl = k.dataset.id; setzeModus('editor'); }
+});
+$('#kacheln').addEventListener('keydown', (e) => {
+  const k = e.target.closest('.kachel');
+  if (k && e.target === k && e.key === 'Enter') { auswahl = k.dataset.id; renderAlles(); }
+});
+
+// drag & drop to reorder
+let ziehId = null;
+$('#kacheln').addEventListener('dragstart', (e) => {
+  const k = e.target.closest('.kachel'); if (!k) return;
+  ziehId = k.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', ziehId);
+  setTimeout(() => k.classList.add('zieht'), 0);
+});
+$('#kacheln').addEventListener('dragover', (e) => {
+  const k = e.target.closest('.kachel'); if (!k || !ziehId) return;
+  e.preventDefault();
+  document.querySelectorAll('.kachel.drop').forEach((x) => x !== k && x.classList.remove('drop'));
+  if (k.dataset.id !== ziehId) k.classList.add('drop');
+});
+$('#kacheln').addEventListener('drop', (e) => {
+  const k = e.target.closest('.kachel'); if (!k || !ziehId) return;
+  e.preventDefault();
+  verschiebe(ziehId, entwurf.grafiken.findIndex((g) => g.id === k.dataset.id));
+});
+$('#kacheln').addEventListener('dragend', () => {
+  ziehId = null;
+  document.querySelectorAll('.kachel.zieht, .kachel.drop').forEach((x) => x.classList.remove('zieht', 'drop'));
+});
+
+$('#ueSpeichern').addEventListener('click', speichern);
+$('#ueNaechste').addEventListener('click', () => {
+  const n = auswahl && naechsteNach(auswahl);
+  if (!n) return;
+  auswahl = n.id; formFuer = null;
+  einblenden();
+  renderAlles();
+});
+
 // ---------- connection ----------
 function renderAlles() {
   if (!server || !entwurf) return;
   if (auswahl && !grafik(auswahl)) auswahl = null;
   if (!auswahl && entwurf.grafiken.length) auswahl = entwurf.grafiken[0].id;
   renderListe(); renderFormular(); renderVorschau(); renderLive(); renderSpenden(); renderCompanion(); renderSpeicherStatus(); pruefeKuerzel();
+  renderUebersicht();
 }
 
 function verbinden() {
@@ -451,4 +589,5 @@ function verbinden() {
   });
   es.onerror = () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; };
 }
+setzeModus(modus);
 document.fonts.ready.then(verbinden);

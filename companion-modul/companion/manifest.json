@@ -7,8 +7,8 @@
 	"description": "Bauchbinden und Vollbild-Grafiken des Weihnachtskonzert-Grafik-Editors live steuern",
 	"version": "0.0.0",
 	"license": "MIT",
-	"repository": "git+https://github.com/example/weihnachtskonzert-grafik.git",
-	"bugs": "https://github.com/example/weihnachtskonzert-grafik/issues",
+	"repository": "git+https://github.com/FrizBok/weihnachtskonzert-grafik.git",
+	"bugs": "https://github.com/FrizBok/weihnachtskonzert-grafik/issues",
 	"maintainers": [
 		{
 			"name": "Weihnachtskonzert Grafik"

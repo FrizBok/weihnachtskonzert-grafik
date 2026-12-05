@@ -137,3 +137,40 @@ code.url{display:block;font:12px/1.4 Consolas,monospace;background:#081129;borde
 .comp-name small{display:block;color:var(--fg-dim);font-size:10px}
 .comp-row code.url{font-size:11px;padding:4px 6px;max-width:190px}
 code.url.inline{display:inline;padding:1px 5px}
+
+/* view switch in the header */
+#modusSeg{margin-right:8px}
+#modusSeg button{padding:6px 12px}
+.hint.tip{border:1px solid var(--line);border-radius:4px;padding:8px 10px;color:var(--fg)}
+
+/* overview & running order: tiles instead of list + form */
+.col-uebersicht{display:flex;flex-direction:column;gap:12px}
+body.modus-uebersicht main{grid-template-columns:minmax(0,1fr) 390px}
+body.modus-uebersicht .col-list,body.modus-uebersicht .col-edit{display:none}
+.ue-head{display:flex;align-items:center;gap:10px}
+.ue-head h2{margin:0}
+.ue-head .spacer{flex:1}
+.ue-head .btn.take{flex:0;padding:8px 16px;font-size:13px;letter-spacing:1px}
+.col-uebersicht>.hint{margin:0}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.kachel{position:relative;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line-soft);border-radius:6px;overflow:hidden;cursor:pointer;transition:border-color .15s,opacity .15s}
+.kachel:hover{border-color:var(--line)}
+.kachel.sel{border-color:var(--gold)}
+.kachel.live{border-color:var(--onair);box-shadow:0 0 0 1px var(--onair)}
+.kachel.next:not(.live):not(.sel){border-color:#4f6aa8}
+.kachel.zieht{opacity:.35}
+.kachel.drop{border-style:dashed;border-color:var(--gold-hi)}
+.k-screen{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#05091a}
+.k-screen.bg-plakat{background:#000 url(img/plakat.png) center/cover no-repeat}
+.k-screen.bg-plakat::before{content:"";position:absolute;inset:0;backdrop-filter:blur(4px) brightness(.55)}
+.k-screen .wk-stage{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(.14);pointer-events:none}
+.k-nr{position:absolute;left:8px;top:8px;min-width:34px;height:34px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:17px;background:rgba(7,14,34,.85);border:1px solid var(--gold);color:var(--gold-hi);font:700 16px var(--ui);font-variant-numeric:tabular-nums;z-index:2}
+.kachel.live .k-nr{background:var(--onair);border-color:var(--onair);color:#fff}
+.k-badges{position:absolute;right:8px;top:10px;display:flex;gap:4px;z-index:2}
+.pill.next{background:#2b4687;color:#fff}
+.k-info{padding:8px 10px 4px;min-width:0}
+.k-name{display:block;font-weight:600;color:var(--fg-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-info small{display:block;font-size:11px;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-tools{display:flex;gap:4px;padding:6px 10px 10px;flex-wrap:wrap}
+.k-tools [data-k=bearbeiten]{margin-left:auto}
+.k-tools .k-take{border-color:var(--onair);color:#ffd2cc}

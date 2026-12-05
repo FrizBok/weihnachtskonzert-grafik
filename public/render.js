@@ -3,17 +3,34 @@
 (function (global) {
   'use strict';
 
+  // Graphic types: group, label, form fields [key, label, kind] and the text a new graphic starts with.
   const TYPEN = {
-    person:   { gruppe: 'bauchbinde', label: 'Person',        felder: [['name', 'Name'], ['rolle', 'Rolle (max. 5 Wörter)']] },
-    titel:    { gruppe: 'bauchbinde', label: 'Titel / Lied',  felder: [['kicker', 'Kicker (Schreibschrift)'], ['titel', 'Titel'], ['info', 'Info-Zeile']] },
-    opener:   { gruppe: 'bauchbinde', label: 'Opener',        felder: [['oben', 'Wortmarke oben'], ['script', 'Schreibschrift'], ['unten', 'Unterzeile']] },
-    spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool']] },
-    'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
-    'fs-stand':{ gruppe: 'vollbild', label: 'Vollbild Spendenstand', felder: [['kicker', 'Kicker'], ['titel', 'Überschrift'], ['text', 'Zeile unter dem Betrag'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
-    'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
-    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
-    'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']] },
+    person:   { gruppe: 'bauchbinde', label: 'Person',        felder: [['name', 'Name'], ['rolle', 'Rolle (max. 5 Wörter)']],
+      vorlage: { name: 'Vorname Nachname', rolle: 'Gesang' } },
+    titel:    { gruppe: 'bauchbinde', label: 'Titel / Lied',  felder: [['kicker', 'Kicker (Schreibschrift)'], ['titel', 'Titel'], ['info', 'Info-Zeile']],
+      vorlage: { kicker: 'Jetzt live', titel: 'Liedtitel', info: 'Interpret' } },
+    opener:   { gruppe: 'bauchbinde', label: 'Opener',        felder: [['oben', 'Wortmarke oben'], ['script', 'Schreibschrift'], ['unten', 'Unterzeile']],
+      vorlage: { oben: 'THOMMYS', script: 'Weihnachtskonzert', unten: 'Benefiz-Gala · Live aus dem Löwenbräukeller München' } },
+    spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool']],
+      vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', info: 'Jeder Euro schenkt Kinderträume – Danke!' } },
+    'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Code mit dem Handy scannen' } },
+    'fs-stand':{ gruppe: 'vollbild', label: 'Vollbild Spendenstand', felder: [['kicker', 'Kicker'], ['titel', 'Überschrift'], ['text', 'Zeile unter dem Betrag'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Danke!', titel: 'Bisher gespendet', text: 'für Kinderträume e.V.' } },
+    'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Jeder Euro schenkt Kinderträume' } },
+    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Kleine Pause', titel: 'Gleich geht’s weiter', text: 'Gleich spielen wir weiter' } },
+    'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Von Herzen', titel: 'Danke fürs Zuschauen', text: 'Frohe Weihnachten aus München' } },
   };
+
+  /** Fields of a new graphic: checkboxes on, background night blue, text from the type's template. */
+  function standardFelder(typ) {
+    const f = {};
+    for (const [k, , art] of TYPEN[typ].felder) f[k] = art === 'bool' ? true : art === 'bg' ? 'nacht' : '';
+    return Object.assign(f, TYPEN[typ].vorlage);
+  }
 
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -130,7 +147,7 @@
       <span class="fs-rule top"></span><span class="fs-rule bot"></span>
       <div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div>
       <div class="fs-body">${body}</div>
-      <div class="fs-foot rise" style="--d:1.2s">Benefiz-Gala · Löwenbräukeller München · 13.12.2026</div>`;
+      ${e.fusszeile ? `<div class="fs-foot rise" style="--d:1.2s">${esc(e.fusszeile)}</div>` : ''}`;
     return el;
   }
 
@@ -173,5 +190,5 @@
     el.querySelectorAll('[data-betrag]').forEach((n) => { n.dataset.wert = s.gesamt; });
   }
 
-  global.WK = { TYPEN, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc };
 })(window);
