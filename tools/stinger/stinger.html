@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Stinger – Thommys Weihnachtskonzert</title>
+<!-- Szenenübergang (OBS-Stinger). Wird von render.js Bild für Bild gerendert.
+     Zum Anschauen im Browser öffnen: läuft dann in Schleife. ?t=750 zeigt ein Standbild bei 750 ms. -->
+<style>
+@font-face{font-family:"Cinzel";font-weight:700;src:url(../../public/fonts/Cinzel-700.woff2) format("woff2")}
+@font-face{font-family:"Great Vibes";font-weight:400;src:url(../../public/fonts/GreatVibes-400.woff2) format("woff2")}
+html,body{margin:0;background:transparent}
+body.vorschau{background:repeating-conic-gradient(#555 0 25%,#777 0 50%) 0 0/40px 40px}
+canvas{display:block;width:1920px;height:1080px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// ---- Zeitplan (ms) ----
+const DAUER = 1500;           // Gesamtlänge
+const REIN = [0, 620];        // Vorhang fährt rein, ab 620 ms ist das Bild komplett bedeckt
+const RAUS = [880, 1500];     // Vorhang fährt raus, bis 880 ms komplett bedeckt
+const UEBERGANG = 750;        // Übergangspunkt für OBS (Mitte der Abdeckung)
+
+const W = 1920, H = 1080, S = 260;   // S = Schräge der Kante (Versatz oben/unten)
+const C = {night900:'#070e22', night800:'#0a1430', night700:'#13234d', night600:'#1e3266',
+  gold100:'#fff3c9', gold200:'#fbeab4', gold300:'#f0d084', gold400:'#e2bb66', gold500:'#c9973f', gold700:'#8f6424', ivory:'#fff8e6'};
+
+const ctx = document.getElementById('c').getContext('2d');
+const clamp = (v, a=0, b=1) => Math.min(b, Math.max(a, v));
+const prog = (t, [a, b]) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+// gleiche Kurve wie --ease-wipe der Bauchbinden: cubic-bezier(.65,0,.2,1)
+function bezier(x1, y1, x2, y2) {
+  return x => { if (x <= 0) return 0; if (x >= 1) return 1;
+    let lo = 0, hi = 1, s = .5;
+    for (let i = 0; i < 30; i++) { s = (lo + hi) / 2; const bx = 3*(1-s)*(1-s)*s*x1 + 3*(1-s)*s*s*x2 + s*s*s; if (bx < x) lo = s; else hi = s; }
+    return 3*(1-s)*(1-s)*s*y1 + 3*(1-s)*s*s*y2 + s*s*s; };
+}
+const easeWipe = bezier(.65, 0, .2, 1);
+const easeIn = bezier(.2, .8, .2, 1);
+
+// fester Zufall, damit jedes Rendern gleich aussieht
+let seed = 13122026;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const START = -S - 80, ENDE = W + S + 80;
+const kanteRein = t => lerp(START, ENDE, easeWipe(prog(t, REIN)));   // rechte Kante des Vorhangs
+const kanteRaus = t => lerp(START, ENDE, easeWipe(prog(t, RAUS)));   // linke Kante des Vorhangs
+const kanteX = (x, y) => x + S - 2 * S * (y / H);                    // schräge Kante: oben weiter rechts
+
+// Funkel-Sterne, die an der goldenen Kante entstehen, wenn sie vorbeizieht
+const sterne = [];
+for (const [phase, kante] of [[REIN, kanteRein], [RAUS, kanteRaus]]) {
+  for (let i = 0; i < 26; i++) {
+    const t0 = lerp(phase[0] + 40, phase[1] - 60, rnd());
+    const y = rnd() * H;
+    sterne.push({t0, kante, y, dx: (rnd() - .5) * 90, groesse: 14 + rnd() * 26, leben: 380 + rnd() * 320, dreh: rnd() * 60});
+  }
+}
+// aufsteigende Goldpunkte auf dem Vorhang
+const punkte = [];
+for (let i = 0; i < 70; i++) punkte.push({x: rnd() * W, y: rnd() * H, r: 1.5 + rnd() * 2.5, steig: 60 + rnd() * 160, phase: rnd()});
+
+function vorhangPfad(xL, xR) {
+  ctx.beginPath();
+  ctx.moveTo(kanteX(xL, 0), 0); ctx.lineTo(kanteX(xR, 0), 0);
+  ctx.lineTo(kanteX(xR, H), H); ctx.lineTo(kanteX(xL, H), H); ctx.closePath();
+}
+
+function goldKante(x, richtung, alpha) {
+  // richtung +1: Licht strahlt nach rechts (Vorderkante beim Reinfahren), -1 nach links
+  if (x < -S - 300 || x > W + S + 300) return;
+  ctx.save();
+  // weicher Lichtschein vor der Kante
+  const gx0 = kanteX(x, H / 2);
+  const schein = ctx.createLinearGradient(gx0, 0, gx0 + richtung * 220, 0);
+  schein.addColorStop(0, `rgba(240,208,132,${.32 * alpha})`); schein.addColorStop(1, 'rgba(240,208,132,0)');
+  ctx.fillStyle = schein;
+  ctx.beginPath();
+  ctx.moveTo(kanteX(x, 0), 0); ctx.lineTo(kanteX(x, 0) + richtung * 260, 0);
+  ctx.lineTo(kanteX(x, H) + richtung * 260, H); ctx.lineTo(kanteX(x, H), H); ctx.closePath(); ctx.fill();
+  // Goldlinie mit Glanz (wie .bar / .line der Bauchbinde)
+  const lin = ctx.createLinearGradient(0, 0, 0, H);
+  lin.addColorStop(0, C.gold700); lin.addColorStop(.25, C.gold200); lin.addColorStop(.5, C.gold100);
+  lin.addColorStop(.7, C.gold400); lin.addColorStop(1, C.gold500);
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = 'rgba(240,208,132,.9)'; ctx.shadowBlur = 28;
+  ctx.strokeStyle = lin; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(kanteX(x, 0), 0); ctx.lineTo(kanteX(x, H), H); ctx.stroke();
+  // zweite, feine Linie dahinter
+  ctx.shadowBlur = 10; ctx.lineWidth = 2; ctx.globalAlpha = alpha * .7;
+  const off = -richtung * 26;
+  ctx.beginPath(); ctx.moveTo(kanteX(x, 0) + off, 0); ctx.lineTo(kanteX(x, H) + off, H); ctx.stroke();
+  ctx.restore();
+}
+
+function stern(x, y, groesse, a, dreh) {
+  // Kreuz-Stern wie .spark (zwei Balken mit Glanz)
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(dreh * Math.PI / 180);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = C.gold200; ctx.shadowColor = 'rgba(251,234,180,.9)'; ctx.shadowBlur = 14;
+  const d = Math.max(2, groesse / 10);
+  ctx.fillRect(-d / 2, -groesse / 2, d, groesse);
+  ctx.fillRect(-groesse / 2, -d / 2, groesse, d);
+  ctx.beginPath(); ctx.arc(0, 0, d * 1.1, 0, Math.PI * 2); ctx.fillStyle = C.gold100; ctx.fill();
+  ctx.restore();
+}
+
+function zeichne(t) {
+  ctx.clearRect(0, 0, W, H);
+  const xR = kanteRein(t), xL = kanteRaus(t);
+  if (xR <= START + 1 || xL >= ENDE - 1) return;
+
+  // ---- Vorhang (Nachthimmel wie Vollbild-Hintergrund „nacht“) ----
+  ctx.save();
+  vorhangPfad(xL, xR); ctx.clip();
+  ctx.fillStyle = C.night900; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(W / 2, H * .46, 0, W / 2, H * .46, W * .55);
+  g.addColorStop(0, 'rgba(30,50,102,.8)'); g.addColorStop(.45, 'rgba(19,35,77,.45)'); g.addColorStop(1, 'rgba(7,14,34,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(W / 2, H * 1.1, 0, W / 2, H * 1.1, W * .6);
+  g.addColorStop(0, 'rgba(201,151,63,.16)'); g.addColorStop(1, 'rgba(201,151,63,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Goldpunkte steigen auf
+  for (const p of punkte) {
+    const f = (p.phase + t / 1500) % 1;
+    const a = f < .15 ? f / .15 : 1 - (f - .15) / .85;
+    ctx.globalAlpha = .75 * a;
+    ctx.fillStyle = C.gold200; ctx.shadowColor = C.gold400; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(p.x, p.y - f * p.steig, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+  // ---- Schriftzug in der Mitte, solange der Vorhang steht ----
+  const ein = easeIn(prog(t, [430, 700])), aus = prog(t, [840, 1010]);
+  const a = ein * (1 - aus);
+  if (a > 0) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const sc = lerp(.94, 1, ein) + aus * .03;
+    ctx.translate(W / 2, H / 2); ctx.scale(sc, sc);
+    // feine Goldlinien oben/unten (wie .fs-rule)
+    for (const yy of [-150, 150]) {
+      const breite = 560 * ein;
+      const lg = ctx.createLinearGradient(-breite, 0, breite, 0);
+      lg.addColorStop(0, 'rgba(201,151,63,0)'); lg.addColorStop(.5, C.gold200); lg.addColorStop(1, 'rgba(201,151,63,0)');
+      ctx.fillStyle = lg; ctx.globalAlpha = a * .85; ctx.fillRect(-breite, yy, breite * 2, 1.5);
+    }
+    ctx.globalAlpha = a;
+    ctx.font = '700 96px Cinzel'; ctx.letterSpacing = '26px';
+    const gg = ctx.createLinearGradient(0, -110, 0, -20);
+    gg.addColorStop(0, C.gold100); gg.addColorStop(.38, C.gold300); gg.addColorStop(.62, C.gold500); gg.addColorStop(1, C.gold300);
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowOffsetY = 3; ctx.shadowBlur = 4;
+    ctx.fillStyle = gg; ctx.fillText('THOMMYS', 13, -22);
+    ctx.letterSpacing = '0px';
+    ctx.font = '400 132px "Great Vibes"';
+    ctx.shadowColor = 'rgba(240,208,132,.35)'; ctx.shadowOffsetY = 0; ctx.shadowBlur = 24;
+    ctx.fillStyle = C.ivory; ctx.fillText('Weihnachtskonzert', 0, 100);
+    ctx.restore();
+    // zwei Sterne am Schriftzug (wie auf den Vollbildern)
+    const tw = Math.sin(clamp((t - 480) / 520) * Math.PI);
+    stern(W / 2 + 330, H / 2 - 150, 30, a * tw, 45 * tw);
+    stern(W / 2 - 360, H / 2 + 150, 24, a * Math.sin(clamp((t - 560) / 480) * Math.PI), 45);
+  }
+  ctx.restore();
+
+  // ---- Goldkanten ----
+  goldKante(xR, +1, 1);
+  goldKante(xL, -1, 1);
+
+  // ---- Funkel-Sterne an den Kanten ----
+  for (const s of sterne) {
+    const f = (t - s.t0) / s.leben;
+    if (f < 0 || f > 1) continue;
+    const x = kanteX(s.kante(s.t0), s.y) + s.dx;
+    const tw = Math.sin(f * Math.PI);
+    stern(x, s.y - f * 30, s.groesse * (.4 + .6 * tw), tw, s.dreh + f * 45);
+  }
+}
+
+window.zeichne = zeichne;
+window.STINGER = {DAUER, UEBERGANG, REIN, RAUS};
+window.bereit = document.fonts.load('700 96px Cinzel').then(() => document.fonts.load('400 132px "Great Vibes"'));
+
+const q = new URLSearchParams(location.search);
+if (!navigator.webdriver) {
+  document.body.classList.add('vorschau');
+  window.bereit.then(() => {
+    if (q.has('t')) { zeichne(+q.get('t')); return; }
+    const t0 = performance.now();
+    const loop = now => { zeichne((now - t0) % (DAUER + 700)); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>

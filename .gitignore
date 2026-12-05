@@ -8,3 +8,4 @@ node_modules/
 companion-modul/node_modules/
 companion-modul/pkg/
 .claude/
+obs/*.mov
