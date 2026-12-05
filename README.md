@@ -30,14 +30,24 @@ Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decke
 |---|---|
 | Links | Alle Grafiken. Die Nummer ist die Adresse für Stream Deck. Mit „+ Neu“ legst du eine Grafik an. |
 | Mitte | Vorschau (mit Plakat, transparent oder schwarz, Safe-Area, Animation) und Formular: **Speichern**, **Duplizieren**, ↑↓, Verwerfen, Löschen |
-| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Logo-Ecke, Spendenstand, Einstellungen |
+| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Logo-Ecke, Spendenstand und Zusatzbetrag |
 
 - Änderungen gehen erst mit **Speichern** (Strg+S) in die Sendung. „Einblenden“ speichert offene Änderungen vorher automatisch.
 - Wird eine Grafik bearbeitet, während sie läuft, ändert sich der Text in der Sendung ohne neue Animation.
 - **Standzeit** 0 bedeutet: bleibt stehen, bis du „Ausblenden“ drückst.
 - Ein gelber Hinweis erscheint, wenn ein Text aus dem sicheren Bildbereich ragt.
-- **Fußzeile der Vollbilder** (z. B. „Benefiz-Gala · Löwenbräukeller München · 13.12.2026“): rechts unter „Fußzeile der Vollbilder“. Leer lassen, wenn keine Fußzeile erscheinen soll.
 - Gespeichert wird in `daten.json`. Die vorige Fassung liegt jeweils als `daten.backup.json` daneben. Mit **Exportieren** und **Importieren** sicherst du alles als Datei oder bringst es auf einen anderen Rechner.
+
+## Einstellungen
+
+Oben rechts im Editor öffnet **⚙ Einstellungen** eine eigene Seite (`http://localhost:8080/einstellungen.html`) mit allem, was man vor dem Abend einmal einrichtet:
+
+- **Spendenlink** für den QR-Code, **Link als Text** und **Spendenziel**, mit QR-Code zum Testen mit dem Handy
+- **Automatischer Spendenstand** (PayPal, betterplace, eigene Quelle), siehe [docs/spendenstand.md](docs/spendenstand.md)
+- **Stream Deck**: Download des Companion-Moduls mit Kurzanleitung, dazu die Pfade für Generic HTTP
+- **Fußzeile der Vollbilder** (leer = keine Fußzeile) und die OBS-Adresse
+
+Gespeichert wird dort mit eigenem **Speichern** (Strg+S). Grafiken, die im Editor gerade bearbeitet werden, bleiben davon unberührt.
 
 ## Übersicht & Ablauf
 

@@ -14,6 +14,7 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '127.0.0.1';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'daten.json');
 const PUBLIC = path.join(__dirname, 'public');
+const MODUL_ORDNER = path.join(__dirname, 'companion-modul');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -169,6 +170,13 @@ function pruefeDaten(d) {
   for (const g of d.grafiken) if (!g.id || !g.typ || typeof g.felder !== 'object') throw new Error('Eine Grafik ist unvollständig.');
 }
 
+function modulPaket() {
+  try {
+    return fs.readdirSync(MODUL_ORDNER).filter((f) => /^[\w.-]+\.tgz$/.test(f))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0] || null;
+  } catch { return null; }
+}
+
 // ---------- routes ----------
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -201,6 +209,40 @@ async function route(req, res) {
     if (JSON.stringify(neu.einstellungen.spenden.quelle) !== quelleAlt) planeAbfrage();
     sendeZustand();
     return json(res, 200, { ok: true });
+  }
+
+  // Settings page: only the settings it owns (link, goal, source, Companion, footer).
+  // Graphics, donation total and extra amount are left alone, so an open editor loses nothing.
+  if (p === '/api/einstellungen' && m === 'PUT') {
+    const b = await body(req);
+    const e = daten.einstellungen;
+    const quelleAlt = JSON.stringify(e.spenden.quelle);
+    if (b.spenden && typeof b.spenden === 'object') {
+      for (const k of ['link', 'linkAnzeige', 'empfaenger']) if (typeof b.spenden[k] === 'string') e.spenden[k] = b.spenden[k];
+      if (b.spenden.ziel != null) {
+        const z = Number(b.spenden.ziel);
+        if (!Number.isFinite(z) || z < 0) throw new Error('Spendenziel ist keine gültige Zahl.');
+        e.spenden.ziel = z;
+      }
+      if (b.spenden.quelle && typeof b.spenden.quelle === 'object') e.spenden.quelle = { ...e.spenden.quelle, ...b.spenden.quelle };
+    }
+    if (b.companion && typeof b.companion === 'object') e.companion = { ...e.companion, ...b.companion };
+    if (typeof b.fusszeile === 'string') e.fusszeile = b.fusszeile;
+    normalisiere(daten);
+    speichereDaten();
+    if (JSON.stringify(e.spenden.quelle) !== quelleAlt) planeAbfrage();
+    sendeZustand();
+    return json(res, 200, { ok: true });
+  }
+
+  // Companion module package for download on the settings page (newest .tgz in companion-modul/)
+  if (p === '/api/companion-modul' || p === '/download/companion-modul') {
+    const datei = modulPaket();
+    if (!datei) return json(res, 404, { fehler: 'Kein Modul-Paket (.tgz) im Ordner companion-modul gefunden.' });
+    const voll = path.join(MODUL_ORDNER, datei);
+    if (p.startsWith('/api/')) return json(res, 200, { datei, groesse: fs.statSync(voll).size });
+    res.writeHead(200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="${datei}"`, 'cache-control': 'no-store' });
+    return fs.createReadStream(voll).pipe(res);
   }
 
   // Import replaces everything, including the donation total.

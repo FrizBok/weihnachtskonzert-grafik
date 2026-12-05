@@ -131,3 +131,31 @@ test('a fresh start begins at 0 € with no example goal', () => {
   assert.strictEqual(s.zusatz, 0);
   assert.strictEqual(s.ziel, 0);
 });
+
+test('settings page saves only its settings and leaves graphics, total and extra amount alone', async () => {
+  const vorher = (await get('/api/daten')).daten;
+  await get('/api/spendenstand?betrag=321');
+  const r = await send('PUT', '/api/einstellungen', {
+    spenden: { link: 'https://example.org/spenden', linkAnzeige: 'example.org', ziel: 5000, quelle: { art: 'manuell' }, betrag: 1, zusatz: 99 },
+    companion: { aktiv: false, adresse: '127.0.0.1:8000' },
+    fusszeile: 'Neu',
+  });
+  assert.strictEqual(r.status, 200);
+  const { daten } = await get('/api/daten');
+  assert.strictEqual(daten.einstellungen.spenden.link, 'https://example.org/spenden');
+  assert.strictEqual(daten.einstellungen.spenden.ziel, 5000);
+  assert.strictEqual(daten.einstellungen.fusszeile, 'Neu');
+  assert.strictEqual(daten.einstellungen.spenden.betrag, 321);
+  assert.strictEqual(daten.einstellungen.spenden.zusatz, vorher.einstellungen.spenden.zusatz);
+  assert.deepStrictEqual(daten.grafiken, vorher.grafiken);
+  assert.strictEqual((await send('PUT', '/api/einstellungen', { spenden: { ziel: 'viel' } })).status, 400);
+});
+
+test('companion module package can be downloaded', async () => {
+  const info = await get('/api/companion-modul');
+  assert.match(info.datei, /\.tgz$/);
+  const res = await fetch(base + '/download/companion-modul');
+  assert.strictEqual(res.status, 200);
+  assert.match(res.headers.get('content-disposition'), /attachment; filename=".+\.tgz"/);
+  assert.strictEqual((await res.arrayBuffer()).byteLength, info.groesse);
+});
