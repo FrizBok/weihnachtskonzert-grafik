@@ -124,3 +124,10 @@ test('footer of fullscreen boards: default, editable, older files get it filled 
   await send('POST', '/api/import', daten);
   assert.match((await get('/api/daten')).daten.einstellungen.fusszeile, /Löwenbräukeller/);
 });
+
+test('a fresh start begins at 0 € with no example goal', () => {
+  const { spenden: s } = require('../lib/standard').standardDaten().einstellungen;
+  assert.strictEqual(s.betrag, 0);
+  assert.strictEqual(s.zusatz, 0);
+  assert.strictEqual(s.ziel, 0);
+});
