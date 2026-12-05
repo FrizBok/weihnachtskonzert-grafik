@@ -52,7 +52,7 @@ const easeIn = bezier(.2, .8, .2, 1);
 let seed = 13122026;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-const START = -S - 80, ENDE = W + S + 80;
+const START = -S - 80, ENDE = W + S + 420;   // ENDE so weit rechts, dass auch der Lichtschein der Kante ganz raus ist
 const kanteRein = t => lerp(START, ENDE, easeWipe(prog(t, REIN)));   // rechte Kante des Vorhangs
 const kanteRaus = t => lerp(START, ENDE, easeWipe(prog(t, RAUS)));   // linke Kante des Vorhangs
 const kanteX = (x, y) => x + S - 2 * S * (y / H);                    // schräge Kante: oben weiter rechts
@@ -61,9 +61,11 @@ const kanteX = (x, y) => x + S - 2 * S * (y / H);                    // schräge
 const sterne = [];
 for (const [phase, kante] of [[REIN, kanteRein], [RAUS, kanteRaus]]) {
   for (let i = 0; i < 26; i++) {
-    const t0 = lerp(phase[0] + 40, phase[1] - 60, rnd());
+    const leben = 380 + rnd() * 320;
+    // jeder Stern muss vor Videoende komplett verglüht sein, sonst bricht er hart ab
+    const t0 = Math.min(lerp(phase[0] + 40, phase[1] - 60, rnd()), DAUER - leben - 40);
     const y = rnd() * H;
-    sterne.push({t0, kante, y, dx: (rnd() - .5) * 90, groesse: 14 + rnd() * 26, leben: 380 + rnd() * 320, dreh: rnd() * 60});
+    sterne.push({t0, kante, y, dx: (rnd() - .5) * 90, groesse: 14 + rnd() * 26, leben, dreh: rnd() * 60});
   }
 }
 // aufsteigende Goldpunkte auf dem Vorhang
@@ -198,9 +200,10 @@ function zeichne(t) {
   }
   ctx.restore();
 
-  // ---- Goldkanten ----
+  // ---- Goldkanten (am Ende sanft ausblenden) ----
+  const abklingen = 1 - prog(t, [RAUS[0] + (RAUS[1] - RAUS[0]) * .45, RAUS[1] - 30]);
   goldKante(xR, +1, 1);
-  goldKante(xL, -1, 1);
+  goldKante(xL, -1, abklingen);
 
   // ---- Funkel-Sterne an den Kanten ----
   for (const s of sterne) {
@@ -208,7 +211,7 @@ function zeichne(t) {
     if (f < 0 || f > 1) continue;
     const x = kanteX(s.kante(s.t0), s.y) + s.dx;
     const tw = Math.sin(f * Math.PI);
-    stern(x, s.y - f * 30, s.groesse * (.4 + .6 * tw), tw, s.dreh + f * 45);
+    stern(x, s.y - f * 30, s.groesse * (.4 + .6 * tw), tw * (s.kante === kanteRaus ? abklingen : 1), s.dreh + f * 45);
   }
 }
 
