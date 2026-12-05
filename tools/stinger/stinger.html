@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Stinger – Thommys Weihnachtskonzert</title>
 <!-- Szenenübergang (OBS-Stinger). Wird von render.js Bild für Bild gerendert.
-     Zum Anschauen im Browser öffnen: läuft dann in Schleife. ?t=750 zeigt ein Standbild bei 750 ms. -->
+     Zum Anschauen im Browser öffnen: läuft dann in Schleife. ?t=750 zeigt ein Standbild bei 750 ms,
+     ?v=ohne|stern|lang wählt eine andere Variante (Standard: schrift). -->
 <style>
 @font-face{font-family:"Cinzel";font-weight:700;src:url(../../public/fonts/Cinzel-700.woff2) format("woff2")}
 @font-face{font-family:"Great Vibes";font-weight:400;src:url(../../public/fonts/GreatVibes-400.woff2) format("woff2")}
@@ -17,10 +18,17 @@ canvas{display:block;width:1920px;height:1080px}
 <canvas id="c" width="1920" height="1080"></canvas>
 <script>
 // ---- Zeitplan (ms) ----
-const DAUER = 1500;           // Gesamtlänge
-const REIN = [0, 620];        // Vorhang fährt rein, ab 620 ms ist das Bild komplett bedeckt
-const RAUS = [880, 1500];     // Vorhang fährt raus, bis 880 ms komplett bedeckt
-const UEBERGANG = 750;        // Übergangspunkt für OBS (Mitte der Abdeckung)
+// Varianten: ?v=schrift | ohne | stern | lang
+//   DAUER: Gesamtlänge, REIN: Vorhang fährt rein (ab Ende komplett bedeckt), RAUS: fährt raus (bis Anfang bedeckt),
+//   UEBERGANG: Übergangspunkt für OBS (Mitte der Abdeckung), TEXT: [ein-Start, ein-Ende, aus-Start, aus-Ende] oder null
+const VARIANTEN = {
+  schrift: {DAUER: 1500, REIN: [0, 620],  RAUS: [880, 1500],  UEBERGANG: 750,  TEXT: [430, 700, 840, 1010], STERN: false},
+  ohne:    {DAUER: 1500, REIN: [0, 650],  RAUS: [850, 1500],  UEBERGANG: 750,  TEXT: null, STERN: false},
+  stern:   {DAUER: 1600, REIN: [0, 650],  RAUS: [950, 1600],  UEBERGANG: 800,  TEXT: null, STERN: [380, 1100]},
+  lang:    {DAUER: 2400, REIN: [0, 700],  RAUS: [1700, 2400], UEBERGANG: 1200, TEXT: [450, 800, 1450, 1700], STERN: false},
+};
+const VARIANTE = new URLSearchParams(location.search).get('v') || 'schrift';
+const {DAUER, REIN, RAUS, UEBERGANG, TEXT, STERN} = VARIANTEN[VARIANTE];
 
 const W = 1920, H = 1080, S = 260;   // S = Schräge der Kante (Versatz oben/unten)
 const C = {night900:'#070e22', night800:'#0a1430', night700:'#13234d', night600:'#1e3266',
@@ -101,6 +109,16 @@ function stern(x, y, groesse, a, dreh) {
   ctx.translate(x, y); ctx.rotate(dreh * Math.PI / 180);
   ctx.globalAlpha = a;
   ctx.fillStyle = C.gold200; ctx.shadowColor = 'rgba(251,234,180,.9)'; ctx.shadowBlur = 14;
+  if (groesse > 80) {
+    // großer, spitz zulaufender Vier-Zack-Stern mit Goldverlauf
+    const r = groesse / 2, i = r * .1;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, C.gold100); g.addColorStop(.35, C.gold200); g.addColorStop(1, C.gold400);
+    ctx.fillStyle = g; ctx.shadowBlur = 40;
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) { const w = k * Math.PI / 4, rr = k % 2 ? i : r; ctx.lineTo(Math.sin(w) * rr, -Math.cos(w) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore(); return;
+  }
   const d = Math.max(2, groesse / 10);
   ctx.fillRect(-d / 2, -groesse / 2, d, groesse);
   ctx.fillRect(-groesse / 2, -d / 2, groesse, d);
@@ -134,7 +152,19 @@ function zeichne(t) {
   ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 
   // ---- Schriftzug in der Mitte, solange der Vorhang steht ----
-  const ein = easeIn(prog(t, [430, 700])), aus = prog(t, [840, 1010]);
+  // ---- großer Stern in der Mitte (Variante „stern“) ----
+  if (STERN) {
+    const f = prog(t, STERN), tw = Math.sin(f * Math.PI);
+    if (tw > 0) {
+      ctx.save(); ctx.globalAlpha = tw * .55;
+      const glow = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 420 * tw);
+      glow.addColorStop(0, 'rgba(240,208,132,.55)'); glow.addColorStop(1, 'rgba(240,208,132,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); ctx.restore();
+      stern(W / 2, H / 2, 380 * (.3 + .7 * tw), tw, 90 * f);
+      stern(W / 2, H / 2, 200 * (.3 + .7 * tw), tw * .7, 45 + 90 * f);
+    }
+  }
+  const ein = TEXT ? easeIn(prog(t, [TEXT[0], TEXT[1]])) : 0, aus = TEXT ? prog(t, [TEXT[2], TEXT[3]]) : 0;
   const a = ein * (1 - aus);
   if (a > 0) {
     ctx.save();
@@ -161,9 +191,10 @@ function zeichne(t) {
     ctx.fillStyle = C.ivory; ctx.fillText('Weihnachtskonzert', 0, 100);
     ctx.restore();
     // zwei Sterne am Schriftzug (wie auf den Vollbildern)
-    const tw = Math.sin(clamp((t - 480) / 520) * Math.PI);
+    const span = TEXT[3] - TEXT[0];
+    const tw = Math.sin(clamp((t - TEXT[0] - 50) / (span * .9)) * Math.PI);
     stern(W / 2 + 330, H / 2 - 150, 30, a * tw, 45 * tw);
-    stern(W / 2 - 360, H / 2 + 150, 24, a * Math.sin(clamp((t - 560) / 480) * Math.PI), 45);
+    stern(W / 2 - 360, H / 2 + 150, 24, a * Math.sin(clamp((t - TEXT[0] - 130) / (span * .8)) * Math.PI), 45);
   }
   ctx.restore();
 
@@ -182,7 +213,7 @@ function zeichne(t) {
 }
 
 window.zeichne = zeichne;
-window.STINGER = {DAUER, UEBERGANG, REIN, RAUS};
+window.STINGER = {DAUER, UEBERGANG, REIN, RAUS, VARIANTE};
 window.bereit = document.fonts.load('700 96px Cinzel').then(() => document.fonts.load('400 132px "Great Vibes"'));
 
 const q = new URLSearchParams(location.search);
