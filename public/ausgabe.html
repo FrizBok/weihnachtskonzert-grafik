@@ -17,6 +17,7 @@
 <div id="offline">Keine Verbindung zum Grafik-Server</div>
 <script src="qrcode.js"></script>
 <script src="render.js"></script>
+<script src="verbindung.js"></script>
 <script>
 'use strict';
 // ?monitor = preview with background (for the editor's program monitor). Without it: transparent, for OBS.
@@ -80,9 +81,13 @@ function anwenden({ daten, live }) {
 
 const offline = document.getElementById('offline');
 function verbinden() {
+  const beiZustand = (z) => { offline.classList.remove('zeigen'); anwenden(z); };
+  const beiFehler = () => offline.classList.add('zeigen');
+  // The editor's program monitor shares the editor's connection. OBS keeps its own, direct one.
+  if (P.has('monitor')) return WKVerbindung.verbinde(beiZustand, beiFehler);
   const es = new EventSource('/api/events');
-  es.addEventListener('zustand', (ev) => { offline.classList.remove('zeigen'); anwenden(JSON.parse(ev.data)); });
-  es.onerror = () => offline.classList.add('zeigen');
+  es.addEventListener('zustand', (ev) => beiZustand(JSON.parse(ev.data)));
+  es.onerror = beiFehler;
 }
 document.fonts.ready.then(verbinden);
 </script>

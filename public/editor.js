@@ -526,10 +526,8 @@ function renderAlles() {
 }
 
 function verbinden() {
-  const es = new EventSource('/api/events');
-  es.addEventListener('zustand', (ev) => {
+  WKVerbindung.verbinde((neu) => {
     $('#connStatus').innerHTML = '<span class="dot ok"></span><span>Verbunden</span>';
-    const neu = JSON.parse(ev.data);
     const warDirty = istDirty();
     server = neu;
     if (!entwurf || !warDirty) entwurf = clone(neu.daten);
@@ -540,8 +538,7 @@ function verbinden() {
       entwurf.einstellungen.spenden.zusatz = zusatz;
     }
     renderAlles();
-  });
-  es.onerror = () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; };
+  }, () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; });
 }
 setzeModus(modus);
 document.fonts.ready.then(verbinden);

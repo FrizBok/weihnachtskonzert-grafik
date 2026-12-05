@@ -181,14 +181,12 @@ api('GET', '/api/companion-modul')
 
 // ---------- connection ----------
 function verbinden() {
-  const es = new EventSource('/api/events');
-  es.addEventListener('zustand', (ev) => {
+  WKVerbindung.verbinde((neu) => {
     $('#connStatus').innerHTML = '<span class="dot ok"></span><span>Verbunden</span>';
     const warDirty = istDirty();
-    server = JSON.parse(ev.data);
+    server = neu;
     if (!entwurf || !warDirty) entwurf = auszug(server.daten.einstellungen);
     renderAlles();
-  });
-  es.onerror = () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; };
+  }, () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; });
 }
 document.fonts.ready.then(verbinden);
