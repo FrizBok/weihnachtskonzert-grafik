@@ -57,7 +57,9 @@
 .lt.on .txt>*:nth-child(3){animation-delay:.85s}
 .lt.on .qr{animation:up .7s .9s var(--ease-in) forwards}
 @keyframes barIn{to{transform:scaleY(1)}}
-@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+/* the panel ends up un-clipped beyond its top, right and bottom edge, so the twinkling stars on the
+   border lines can reach out over the edge instead of being cut off there */
+@keyframes wipe{to{clip-path:inset(-60px -60px -60px 0)}}
 @keyframes lineIn{to{transform:scaleX(1)}}
 @keyframes up{to{opacity:1;transform:none}}
 .lt.out{opacity:1;animation:out .6s var(--ease-out) forwards}
@@ -71,6 +73,8 @@
 .lt.event .panel{padding:22px 120px 26px;text-align:center;
   background:radial-gradient(ellipse 50% 100% at 50% 50%,rgba(19,35,77,.95) 0%,rgba(10,20,48,.9) 55%,rgba(10,20,48,0) 100%);
   clip-path:inset(0 50% 0 50%)}
+.lt.event.on .panel{animation-name:wipeC}
+@keyframes wipeC{to{clip-path:inset(-60px -60px -60px -60px)}}
 .lt.event .panel::after{display:none}
 .lt.event .line{background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0));transform-origin:center}
 .ev-top{font-family:var(--font-display);font-weight:700;font-size:58px;letter-spacing:10px;line-height:1;white-space:nowrap}
