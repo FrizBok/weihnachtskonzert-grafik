@@ -205,7 +205,8 @@ a.btn{text-decoration:none}
 /* ===== settings page ===== */
 .seite-einstellungen .app{grid-template-rows:auto 1fr}
 .einst-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:18px;overflow:auto;align-content:start}
-.einst-grid>.card{min-width:0;overflow:visible}
+.einst-grid{grid-auto-rows:max-content}
+.einst-grid>.card{min-width:0;min-height:auto;overflow:visible}
 .einst-grid .einst-breit{grid-column:1/-1}
 .einst-grid h3:first-child{margin-top:0}
 .einst-zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
