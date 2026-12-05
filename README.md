@@ -72,3 +72,4 @@ Vollbild: QR-Code · Spendenstand (mit Ziel-Balken) · QR + Stand · Pausentafel
 | Spendenstand: manuell, PayPal, betterplace, eigene Quelle, von außen setzen | [docs/spendenstand.md](docs/spendenstand.md) |
 | Stream Deck: eigenes Companion-Modul, Generic HTTP, Steuerung über das Netzwerk | [docs/stream-deck.md](docs/stream-deck.md) |
 | Technik: Node.js-Download, Tests, Dateien im Projekt | [docs/technik.md](docs/technik.md) |
+| OBS-Stinger (Szenenübergang mit Transparenz) einbinden und neu rendern | [docs/obs-stinger.md](docs/obs-stinger.md) |
