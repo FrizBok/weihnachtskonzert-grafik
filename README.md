@@ -48,6 +48,7 @@ Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decke
 Oben rechts schaltest du zwischen **Editor** und **Übersicht & Ablauf** um. Die Übersicht zeigt alle Bauchbinden und Vollbilder als Kacheln mit kleiner Vorschau, durchnummeriert in der Reihenfolge des Abends.
 
 - **Reihenfolge ändern:** Kachel an die neue Stelle ziehen oder die Pfeile ◀ ▶ nutzen, dann **Reihenfolge speichern**.
+- **Suche:** Das Suchfeld oben (und links in der Liste im Editor) filtert nach Name, Text auf der Grafik, Kürzel oder Nummer. Mehrere Wörter müssen alle vorkommen. Esc leert die Suche.
 - **Klick** wählt eine Grafik aus, **Doppelklick** oder „Bearbeiten“ öffnet sie im Editor.
 - **Einblenden / Ausblenden** direkt auf jeder Kachel. Die laufende Grafik ist rot markiert.
 - **▶ Nächste einblenden** nimmt die Grafik nach der ausgewählten („Als Nächstes“ markiert). So klickst du dich am Abend einfach durch den Ablauf.
