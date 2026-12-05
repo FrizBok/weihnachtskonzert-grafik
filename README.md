@@ -60,6 +60,8 @@ Vollbild: QR-Code · Spendenstand (mit Ziel-Balken) · QR + Stand · Pausentafel
 
 ## Spendenstand
 
+Beim ersten Start steht der Spendenstand auf 0 € und es ist kein Spendenziel gesetzt. Eine schon vorhandene `daten.json` behält ihre Werte: dann im Editor `0` eintippen und **Setzen**, und das Ziel unter „Spenden-Einstellungen“ eintragen.
+
 - **Manuell**: Betrag eintippen (`12480` oder `12.480`) oder die Schnelltasten +10 / +50 … nutzen. Ein Betrag, der gerade eingeblendet ist, zählt sichtbar hoch.
 - **Zusatzbetrag**: zum Beispiel die Spendendose vor Ort. Er wird immer addiert, auch bei automatischer Quelle.
 - **Automatisch** (unter „Automatischer Spendenstand“):
