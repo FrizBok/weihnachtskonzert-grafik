@@ -331,7 +331,7 @@ async function setzeBetrag(wert) {
 }
 $('#btnBetrag').addEventListener('click', () => {
   const eingabe = $('#inBetrag').value.trim();
-  if (!eingabe) { toast('Bitte eine Zahl eingeben, z. B. 12480', true); return; }
+  if (!eingabe) { toast('Bitte einen Betrag in Euro eingeben.', true); return; }
   setzeBetrag({ betrag: eingabe }); // the server understands 12480, 12.480 and 12.480,50
 });
 $('#inBetrag').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnBetrag').click(); });
