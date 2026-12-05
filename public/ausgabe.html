@@ -28,7 +28,7 @@ const bug = document.getElementById('bug');
 let aktuell = null;          // { id, el, sig }
 let einst = null;
 
-const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel]);
+const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile]);
 
 // Keep "on" so all parts stay at their visible end state while the whole graphic fades out.
 // "static" (set after an on-air edit) forces 0s animations, so it must go first.

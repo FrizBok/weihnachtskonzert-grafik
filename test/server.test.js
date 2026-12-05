@@ -110,3 +110,17 @@ test('serves pages but not files outside public', async () => {
   assert.strictEqual((await fetch(base + '/fonts/Cinzel-700.woff2')).headers.get('content-type'), 'font/woff2');
   assert.notStrictEqual((await fetch(base + '/..%2Fserver.js')).status, 200);
 });
+
+test('footer of fullscreen boards: default, editable, older files get it filled in', async () => {
+  const { daten } = await get('/api/daten');
+  assert.match(daten.einstellungen.fusszeile, /Löwenbräukeller/);
+  daten.einstellungen.fusszeile = 'Live aus München';
+  await send('PUT', '/api/daten', daten);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.fusszeile, 'Live aus München');
+  daten.einstellungen.fusszeile = ''; // empty = no footer, must stay empty
+  await send('PUT', '/api/daten', daten);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.fusszeile, '');
+  delete daten.einstellungen.fusszeile; // like a daten.json from before this setting existed
+  await send('POST', '/api/import', daten);
+  assert.match((await get('/api/daten')).daten.einstellungen.fusszeile, /Löwenbräukeller/);
+});

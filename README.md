@@ -18,6 +18,8 @@ Weitere Pakete braucht es nicht. Schriften, QR-Erzeugung und das Plakat liegen i
 
 Ein zweiter Doppelklick, während der Server schon läuft, öffnet nur den Editor erneut.
 
+Soll Companion oder ein zweiter Rechner im Netzwerk die Grafiken steuern, startest du stattdessen `start-netzwerk.bat` (Windows) bzw. `start-netzwerk.command` (Mac). Das Fenster zeigt dann die Netzwerk-Adresse an (siehe unten).
+
 ## OBS einrichten
 
 1. Quelle hinzufügen → **Browser**
@@ -38,7 +40,18 @@ Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decke
 - Wird eine Grafik bearbeitet, während sie läuft, ändert sich der Text in der Sendung ohne neue Animation.
 - **Standzeit** 0 bedeutet: bleibt stehen, bis du „Ausblenden“ drückst.
 - Ein gelber Hinweis erscheint, wenn ein Text aus dem sicheren Bildbereich ragt.
+- **Fußzeile der Vollbilder** (z. B. „Benefiz-Gala · Löwenbräukeller München · 13.12.2026“): rechts unter „Fußzeile der Vollbilder“. Leer lassen, wenn keine Fußzeile erscheinen soll.
 - Gespeichert wird in `daten.json`. Die vorige Fassung liegt jeweils als `daten.backup.json` daneben. Mit **Exportieren** und **Importieren** sicherst du alles als Datei oder bringst es auf einen anderen Rechner.
+
+## Übersicht & Ablauf
+
+Oben rechts schaltest du zwischen **Editor** und **Übersicht & Ablauf** um. Die Übersicht zeigt alle Bauchbinden und Vollbilder als Kacheln mit kleiner Vorschau, durchnummeriert in der Reihenfolge des Abends.
+
+- **Reihenfolge ändern:** Kachel an die neue Stelle ziehen oder die Pfeile ◀ ▶ nutzen, dann **Reihenfolge speichern**.
+- **Klick** wählt eine Grafik aus, **Doppelklick** oder „Bearbeiten“ öffnet sie im Editor.
+- **Einblenden / Ausblenden** direkt auf jeder Kachel. Die laufende Grafik ist rot markiert.
+- **▶ Nächste einblenden** nimmt die Grafik nach der ausgewählten („Als Nächstes“ markiert). So klickst du dich am Abend einfach durch den Ablauf.
+- Die Nummer ist auch die Stream-Deck-Nummer (`/api/zeigen/3`). Tasten mit Kürzel oder aus dem Companion-Modul bleiben beim Umsortieren richtig.
 
 ## Grafiktypen
 
@@ -108,7 +121,7 @@ Ohne `?toggle` blendet die Taste nur ein. Weitere Pfade: `/api/logo/an`, `/api/l
 
 Der Grafik-Server schreibt bei jeder Änderung das Kürzel der laufenden Grafik in `wk_live` (oder `aus`) und den Zustand der Logo-Ecke in `wk_logo` (`an`/`aus`). Das gilt auch, wenn im Editor oder über die Standzeit ausgeblendet wird.
 
-Der Grafik-Server ist nur vom eigenen Rechner aus erreichbar. Läuft Companion auf einem anderen Rechner, startest du so: `set HOST=0.0.0.0 && node server.js`. Dann kann jeder im Netzwerk die Grafiken steuern. Als Basis-Adresse in Companion trägst du dann die IP des Grafik-Rechners ein.
+Der Grafik-Server ist normalerweise nur vom eigenen Rechner aus erreichbar. Läuft Companion auf einem anderen Rechner, startest du mit `start-netzwerk.bat` (Windows) bzw. `start-netzwerk.command` (Mac). Das Fenster zeigt dann die Adresse im Netzwerk an (z. B. `http://192.168.1.20:8080`). Die trägst du in Companion als Basis-Adresse ein. Windows fragt beim ersten Mal, ob Node.js im Netzwerk erreichbar sein darf: für private Netzwerke zulassen. Achtung: Dann kann jeder im Netzwerk die Grafiken steuern.
 
 ## Tests
 
@@ -118,10 +131,18 @@ npm test
 
 ## Dateien
 
-- `server.js` – Webserver, Speichern, Live-Steuerung, Abruf des Spendenstands
-- `lib/spenden.js` – Quellen für den Spendenstand (betterplace, JSON)
-- `lib/companion.js` – Kürzel und Live-Rückmeldung an Bitfocus Companion
-- `public/editor.*` – Oberfläche
-- `public/ausgabe.html` – OBS-Ausgabe
-- `public/render.js`, `public/grafik.css` – Aussehen aller Grafiken (gemeinsam für Vorschau und Sendung)
-- `public/qrcode.js` – QR-Erzeugung (qrcode-generator, MIT, Kazuhiko Arase)
+| Datei / Ordner | Inhalt |
+|---|---|
+| `start.bat`, `start.command` | Starten (Windows / Mac), lädt bei Bedarf Node.js |
+| `start-netzwerk.bat`, `start-netzwerk.command` | Wie oben, aber im Netzwerk erreichbar |
+| `server.js` | Webserver, Speichern, Live-Steuerung, Abruf des Spendenstands |
+| `lib/standard.js` | Grafiken und Einstellungen beim allerersten Start |
+| `lib/spenden.js` | Quellen für den Spendenstand (PayPal, betterplace, JSON) |
+| `lib/companion.js` | Kürzel und Live-Rückmeldung an Bitfocus Companion |
+| `public/editor.*` | Oberfläche (Editor und Übersicht) |
+| `public/ausgabe.html` | OBS-Ausgabe |
+| `public/render.js`, `public/grafik.css` | Grafiktypen und Aussehen aller Grafiken (gemeinsam für Vorschau und Sendung) |
+| `public/qrcode.js` | QR-Erzeugung (qrcode-generator, MIT, Kazuhiko Arase) |
+| `companion-modul/` | Eigenes Modul für Companion 5 (Quellcode, Icons, fertiges Paket `.tgz`) |
+| `tools/node-installieren.ps1` | Lädt Node.js unter Windows (wird von `start.bat` aufgerufen) |
+| `test/` | Tests (`npm test`) |

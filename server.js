@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { standardDaten } = require('./lib/standard');
+const { standardDaten, FUSSZEILE } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
 
@@ -37,9 +37,10 @@ function speichereDaten() {
   fs.renameSync(tmp, DATA_FILE);
 }
 
-// Fills in what older daten.json files lack (Kürzel, Companion settings).
+// Fills in what older daten.json files lack (Kürzel, Companion settings, footer).
 function normalisiere(d) {
   companion.kuerzelVergeben(d.grafiken);
+  if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
   return d;
 }
@@ -301,6 +302,12 @@ if (require.main === module) {
     console.log(`  Editor:            ${base}/editor.html`);
     console.log(`  OBS Browser-Quelle: ${base}/ausgabe.html   (1920 × 1080)`);
     console.log(`  Daten:             ${DATA_FILE}`);
+    if (HOST === '0.0.0.0' || HOST === '::') {
+      const ips = Object.values(require('os').networkInterfaces()).flat()
+        .filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
+      console.log(`\n  Im Netzwerk erreichbar unter: ${ips.map((ip) => `http://${ip}:${PORT}`).join('  ') || '(keine Netzwerkadresse gefunden)'}`);
+      console.log('  Achtung: Jeder im Netzwerk kann jetzt Grafiken steuern.');
+    }
     console.log('\n  Zum Beenden dieses Fenster schließen (oder Strg+C).\n');
     oeffneBrowser(editorUrl);
     planeAbfrage();
