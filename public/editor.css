@@ -187,3 +187,10 @@ body.modus-uebersicht .col-list,body.modus-uebersicht .col-edit{display:none}
   .mark em{display:none}
   .live-btns .btn{font-size:14px}
 }
+
+/* search */
+input.suche{width:100%;padding:8px 11px;background:#081129;border:1px solid var(--line);border-radius:4px;color:var(--fg-strong)}
+input.suche:focus{border-color:var(--gold);outline:none}
+.col-list input.suche{margin-bottom:14px}
+.ue-head input.suche{width:280px;max-width:40%}
+.grp h2 small{font-size:10px;letter-spacing:1px;color:var(--fg-dim);text-transform:none}

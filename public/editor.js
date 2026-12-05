@@ -33,18 +33,39 @@ function grafikDirty(id) {
 }
 const neueId = () => 'g' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 
+// ---------- search (shared by the side list and the overview) ----------
+let suche = '';
+const normal = (t) => String(t ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1'); // "ä", "ae" and "a" all match
+/** Every word of the search must appear in the name, Kürzel, type, number or any text of the graphic. */
+function trifft(g, nr) {
+  if (!suche) return true;
+  const heu = normal([nr, g.name, g.kuerzel, TYPEN[g.typ]?.label, ...Object.values(g.felder || {}).filter((v) => typeof v === 'string')].join(' '));
+  return normal(suche).split(/\s+/).filter(Boolean).every((w) => heu.includes(w));
+}
+function setzeSuche(text) {
+  suche = text.trim();
+  for (const id of ['#sucheListe', '#sucheUe']) if ($(id).value !== text) $(id).value = text;
+  renderListe(); renderUebersicht();
+}
+for (const id of ['#sucheListe', '#sucheUe']) {
+  $(id).addEventListener('input', (e) => setzeSuche(e.target.value));
+  $(id).addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); setzeSuche(''); } });
+}
+
 // ---------- list ----------
 function renderListe() {
   const live = server.live;
   const html = ['bauchbinde', 'vollbild'].map((gruppe) => {
-    const items = entwurf.grafiken.map((g, i) => ({ g, nr: i + 1 })).filter(({ g }) => TYPEN[g.typ]?.gruppe === gruppe);
-    return `<div class="grp"><h2>${gruppe === 'bauchbinde' ? 'Bauchbinden' : 'Vollbild-Grafiken'}</h2>` +
+    const alle = entwurf.grafiken.map((g, i) => ({ g, nr: i + 1 })).filter(({ g }) => TYPEN[g.typ]?.gruppe === gruppe);
+    const items = alle.filter(({ g, nr }) => trifft(g, nr));
+    const leer = alle.length ? 'Keine Treffer.' : 'Noch keine.';
+    return `<div class="grp"><h2>${gruppe === 'bauchbinde' ? 'Bauchbinden' : 'Vollbild-Grafiken'}${suche ? ` <small>${items.length} von ${alle.length}</small>` : ''}</h2>` +
       (items.length ? items.map(({ g, nr }) => `
         <button class="item${g.id === auswahl ? ' sel' : ''}" data-id="${g.id}">
           <span class="nr">${nr}</span>
           <span class="nm">${esc(g.name || '(ohne Namen)')}<small>${esc(TYPEN[g.typ].label)}</small></span>
           <span class="badges">${live.aktiv === g.id ? '<span class="pill live">Live</span>' : ''}${grafikDirty(g.id) ? '<span class="pill dirty" title="Nicht gespeichert">●</span>' : ''}</span>
-        </button>`).join('') : '<p class="hint">Noch keine.</p>') + '</div>';
+        </button>`).join('') : `<p class="hint">${leer}</p>`) + '</div>';
   }).join('');
   $('#list').innerHTML = html;
 }
@@ -437,7 +458,7 @@ function renderUebersicht() {
   $('#ueNaechste').title = naechste ? `Blendet „${naechste.name}“ ein` : 'Die ausgewählte Grafik ist die letzte im Ablauf.';
   $('#ueSpeichern').disabled = !istDirty();
   // rebuild the tiles only when something they show has changed
-  const sig = JSON.stringify([entwurf.grafiken, entwurf.einstellungen, live.aktiv, auswahl, server.daten.grafiken.map((g) => g.id)]);
+  const sig = JSON.stringify([entwurf.grafiken, entwurf.einstellungen, live.aktiv, auswahl, server.daten.grafiken.map((g) => g.id), suche]);
   if (sig === uebersichtSig) return;
   uebersichtSig = sig;
 
@@ -445,7 +466,7 @@ function renderUebersicht() {
   box.innerHTML = '';
   entwurf.grafiken.forEach((g, i) => {
     const t = TYPEN[g.typ];
-    if (!t) return;
+    if (!t || !trifft(g, i + 1)) return;
     const k = document.createElement('div');
     k.className = 'kachel' + (g.id === auswahl ? ' sel' : '') + (live.aktiv === g.id ? ' live' : '') + (naechste && naechste.id === g.id ? ' next' : '');
     k.dataset.id = g.id;
@@ -481,6 +502,7 @@ function renderUebersicht() {
     }
   });
   if (!entwurf.grafiken.length) box.innerHTML = '<div class="empty">Noch keine Grafiken. Im Editor mit „+ Neu“ anlegen.</div>';
+  else if (!box.children.length) box.innerHTML = `<div class="empty">Keine Grafik passt zu „${esc(suche)}“. <button class="btn ghost sm" data-suche-leeren>Suche leeren</button></div>`;
   skaliereKacheln();
 }
 // Fullscreen boards are shown whole; lower thirds are zoomed in on their own area so the text stays legible.
@@ -513,6 +535,7 @@ function verschiebe(id, nachIndex) {
 }
 
 $('#kacheln').addEventListener('click', (e) => {
+  if (e.target.closest('[data-suche-leeren]')) return setzeSuche('');
   const k = e.target.closest('.kachel'); if (!k) return;
   const id = k.dataset.id;
   const aktion = e.target.closest('[data-k]')?.dataset.k;

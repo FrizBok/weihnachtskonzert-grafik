@@ -28,6 +28,7 @@
         <select id="newType" aria-label="Typ der neuen Grafik"></select>
         <button class="btn sm" id="btnNew">+ Neu</button>
       </div>
+      <input type="search" class="suche" id="sucheListe" placeholder="Suchen: Name, Text, Kürzel …" aria-label="Grafiken durchsuchen" spellcheck="false">
       <div id="list"></div>
       <p class="hint">Stream-Deck-Tasten sprechen Grafiken über ihr Kürzel an (siehe rechts „Stream Deck“). So bleiben sie richtig, auch wenn du die Reihenfolge änderst.</p>
     </section>
@@ -54,11 +55,12 @@
     <section class="col-uebersicht" id="uebersicht" hidden>
       <div class="ue-head">
         <h2>Übersicht &amp; Ablauf</h2>
+        <input type="search" class="suche" id="sucheUe" placeholder="Suchen: Name, Text, Kürzel …" aria-label="Grafiken durchsuchen" spellcheck="false">
         <span class="spacer"></span>
         <button class="btn ghost sm" id="ueSpeichern" title="Strg + S">Reihenfolge speichern</button>
         <button class="btn take sm" id="ueNaechste">▶ Nächste einblenden</button>
       </div>
-      <p class="hint">Die Nummer ist die Reihenfolge im Ablauf. Zum Umsortieren eine Kachel ziehen oder die Pfeile nutzen, dann speichern. Klick wählt eine Grafik aus, Doppelklick öffnet sie im Editor. „Nächste einblenden“ nimmt die Grafik nach der ausgewählten.</p>
+      <p class="hint">Die Nummer ist die Reihenfolge im Ablauf. Zum Umsortieren eine Kachel ziehen oder die Pfeile nutzen, dann speichern. Klick wählt eine Grafik aus, Doppelklick öffnet sie im Editor. Die Suche findet Namen, Texte und Kürzel. „Nächste einblenden“ nimmt die Grafik nach der ausgewählten.</p>
       <div class="kacheln" id="kacheln"></div>
     </section>
 
