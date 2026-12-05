@@ -6,7 +6,7 @@ Steuert den Grafik-Editor von Thommys Weihnachtskonzert (Bauchbinden und Vollbil
 
 1. Den Grafik-Server starten (`start.bat` bzw. `start.command`).
 2. Hier **Rechner (IP)** und **Port** eintragen. Läuft alles auf einem Rechner: `127.0.0.1` und `8080`.
-3. Läuft der Grafik-Server auf einem anderen Rechner, muss er mit `HOST=0.0.0.0` gestartet werden (siehe README).
+3. Läuft der Grafik-Server auf einem anderen Rechner, muss er mit `start-netzwerk.bat` (Windows) bzw. `start-netzwerk.command` (Mac) gestartet werden.
 
 ### Tasten
 
