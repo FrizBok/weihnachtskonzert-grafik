@@ -45,15 +45,43 @@
     return { gesamt, ziel, prozent: ziel > 0 ? Math.min(100, (gesamt / ziel) * 100) : 0 };
   }
 
-  /** hell: light modules on a transparent background (inverted code for the transparent QR corner) */
+  /** Five-pointed star with softly rounded tips, centred at (cx, cy). */
+  function stern(c, cx, cy, r) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const w = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+      c.lineTo(cx + Math.cos(w) * rr, cy + Math.sin(w) * rr);
+    }
+    c.closePath();
+    const g = c.createLinearGradient(cx, cy - r, cx, cy + r);
+    g.addColorStop(0, '#fbeab4'); g.addColorStop(0.45, '#e2bb66'); g.addColorStop(1, '#c9973f');
+    c.fillStyle = g; c.strokeStyle = g;
+    c.lineJoin = 'round'; c.lineWidth = r * 0.16;
+    c.fill(); c.stroke();
+  }
+
+  /**
+   * Donation QR code with a golden star in the middle. Error correction Q (repairs up to 25 %)
+   * lets the code lose its centre: the modules there are left out (5 to 6 % of the code) and the
+   * star sits on the free square. Q instead of H keeps the code less dense (33 instead of 37
+   * modules for the PayPal link), which reads better in the small corner tile. hell: light modules on a transparent background (inverted code for the
+   * transparent QR corner).
+   */
   function drawQR(cv, text, modul, hell) {
-    const q = global.qrcode(0, 'M'); q.addData(text); q.make();
-    const n = q.getModuleCount(), s = modul || 8, rand = 0;
-    cv.width = cv.height = n * s + rand * 2;
+    const q = global.qrcode(0, 'Q'); q.addData(text); q.make();
+    const n = q.getModuleCount(), s = modul || 8;
+    cv.width = cv.height = n * s;
     const c = cv.getContext('2d');
-    if (hell) c.fillStyle = '#fff8e6';
-    else { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#0a1430'; }
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect(rand + x * s, rand + y * s, s, s);
+    if (!hell) { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); }
+    // free square in the middle: an odd number of modules, about 22 % of the width
+    let frei = Math.round(n * 0.22); if (frei % 2 === 0) frei += 1;
+    const a = (n - frei) / 2, b = a + frei;
+    c.fillStyle = hell ? '#fff8e6' : '#0a1430';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (x >= a && x < b && y >= a && y < b) continue;
+      if (q.isDark(y, x)) c.fillRect(x * s, y * s, s, s);
+    }
+    stern(c, (n * s) / 2, (n * s) / 2 + s * 0.15, (frei * s) / 2 * 0.92);
   }
 
   const deco = () => `<span class="line top"></span><span class="line bot"></span>
