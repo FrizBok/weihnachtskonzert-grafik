@@ -158,6 +158,77 @@ export function feedbacks({ grafiken, zustand }) {
 }
 
 /**
+ * Button layout, in percent of the area below Companion's top bar: the pictogram sits in the upper
+ * part, the label gets its own area below it, so the two never overlap.
+ */
+export const LAYOUT = {
+	icon: { x: 10, y: 4, width: 80, height: 38 },
+	text: { x: 2, y: 44, width: 96, height: 55 },
+}
+/** Label size in percent of the label area's height (two lines fit); longer names shrink to fit. */
+const TEXT_GROESSE = 46
+
+const pngUrl = (icon) => (ICONS[icon] ? 'data:image/png;base64,' + ICONS[icon] : null)
+
+/**
+ * One button as preset: a layered button (pictogram and label in separate areas, label with a dark
+ * outline for contrast on red) and, for Companion versions without layered buttons, a simple button.
+ * @param {object} t
+ * @param {string} t.name preset name
+ * @param {string} t.icon key in ICONS
+ * @param {string} t.text label (may contain variables)
+ * @param {number} t.color label colour
+ * @param {number} t.bgcolor background colour
+ * @param {string} [t.vorschau] label shown in the preset list instead of the variable
+ * @param {{feedbackId: string, options: object, bgcolor: number, color: number}[]} t.feedbacks
+ */
+function taste({ name, keywords, icon, text, color, bgcolor, vorschau, steps, feedbacks: fbs }) {
+	const layered = {
+		type: 'layered',
+		name,
+		...(keywords ? { keywords } : {}),
+		canvas: { decoration: 'default' },
+		elements: [
+			{ id: 'hintergrund', name: 'Hintergrund', type: 'box', x: 0, y: 0, width: 100, height: 100, color: bgcolor },
+			{ id: 'icon', name: 'Piktogramm', type: 'image', ...LAYOUT.icon, base64Image: pngUrl(icon), halign: 'center', valign: 'center', fillMode: 'fit' },
+			{
+				id: 'text',
+				name: 'Beschriftung',
+				type: 'text',
+				...LAYOUT.text,
+				text,
+				fontsize: TEXT_GROESSE,
+				fontsizeAllowShrink: true,
+				weight: 'bold',
+				color,
+				outlineColor: FARBE.nacht,
+				halign: 'center',
+				valign: 'center',
+			},
+		],
+		steps,
+		feedbacks: fbs.map((f) => ({
+			feedbackId: f.feedbackId,
+			options: f.options,
+			styleOverrides: [
+				{ elementId: 'hintergrund', elementProperty: 'color', override: f.bgcolor },
+				{ elementId: 'text', elementProperty: 'color', override: f.color },
+			],
+		})),
+	}
+	const simple = {
+		type: 'simple',
+		name,
+		...(keywords ? { keywords } : {}),
+		style: { text, size: '14', color, bgcolor, ...(ICONS[icon] ? { png64: ICONS[icon], pngalignment: 'center:top' } : {}), alignment: 'center:bottom' },
+		...(vorschau ? { previewStyle: { text: vorschau } } : {}),
+		steps,
+		feedbacks: fbs.map((f) => ({ feedbackId: f.feedbackId, options: f.options, style: { bgcolor: f.bgcolor, color: f.color } })),
+	}
+	return { type: 'alternatives', variants: [layered, simple] }
+}
+
+/**
  * Presets: one ready-made button per graphic (name from a variable, so renaming in the
  * editor updates the button), plus control buttons. Rebuilt whenever the list changes.
  */
@@ -165,56 +236,62 @@ export function presets(grafiken, label) {
 	const defs = {}
 	const bauchbinden = []
 	const vollbilder = []
+	const keinKlick = () => [{ down: [], up: [] }]
 
 	for (const g of grafiken) {
 		const id = `grafik_${g.kuerzel}`
-		defs[id] = {
-			type: 'simple',
+		defs[id] = taste({
 			name: `${g.name} (${TYP_LABEL[g.typ] || g.typ})`,
 			keywords: [g.kuerzel, g.name],
-			style: mitIcon(g.typ, {
-				text: `$(${label}:${varId(g.kuerzel)})`,
-				size: 'auto',
-				color: FARBE.creme,
-				bgcolor: istVollbild(g) ? FARBE.nachtHell : FARBE.nacht,
-			}),
-			previewStyle: { text: g.name },
+			icon: g.typ,
+			text: `$(${label}:${varId(g.kuerzel)})`,
+			color: FARBE.creme,
+			bgcolor: istVollbild(g) ? FARBE.nachtHell : FARBE.nacht,
+			vorschau: g.name,
 			steps: [{ down: [{ actionId: 'zeigen', options: { grafik: g.kuerzel, modus: 'umschalten' } }], up: [] }],
-			feedbacks: [{ feedbackId: 'live', options: { grafik: g.kuerzel }, style: { bgcolor: FARBE.rot, color: FARBE.weiss } }],
-		}
+			feedbacks: [{ feedbackId: 'live', options: { grafik: g.kuerzel }, bgcolor: FARBE.rot, color: FARBE.weiss }],
+		})
 		;(istVollbild(g) ? vollbilder : bauchbinden).push(id)
 	}
 
-	defs.aus = {
-		type: 'simple',
+	defs.aus = taste({
 		name: 'Alles ausblenden',
-		style: mitIcon('aus', { text: 'AUS', size: '24', color: FARBE.weiss, bgcolor: FARBE.nacht }),
+		icon: 'aus',
+		text: 'AUS',
+		color: FARBE.weiss,
+		bgcolor: FARBE.nacht,
 		steps: [{ down: [{ actionId: 'aus', options: {} }], up: [] }],
-		feedbacks: [{ feedbackId: 'irgendwas_live', options: { art: 'alle' }, style: { bgcolor: 0x5a1a16, color: FARBE.weiss } }],
-	}
-	defs.logo = {
-		type: 'simple',
+		feedbacks: [{ feedbackId: 'irgendwas_live', options: { art: 'alle' }, bgcolor: 0x5a1a16, color: FARBE.weiss }],
+	})
+	defs.logo = taste({
 		name: 'Logo-Ecke an/aus',
-		style: mitIcon('logo', { text: 'LOGO', size: '24', color: FARBE.gold, bgcolor: FARBE.nacht }),
+		icon: 'logo',
+		text: 'LOGO',
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
 		steps: [{ down: [{ actionId: 'logo', options: { modus: 'toggle' } }], up: [] }],
-		feedbacks: [{ feedbackId: 'logo', options: {}, style: { bgcolor: FARBE.rot, color: FARBE.weiss } }],
-	}
-	defs.anzeige_live = {
-		type: 'simple',
+		feedbacks: [{ feedbackId: 'logo', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
+	defs.anzeige_live = taste({
 		name: 'Anzeige: was ist live?',
-		style: mitIcon('live', { text: `$(${label}:live_name)`, size: 'auto', color: FARBE.creme, bgcolor: FARBE.nacht }),
-		previewStyle: { text: 'Thommy' },
-		steps: [{ down: [], up: [] }],
-		feedbacks: [{ feedbackId: 'irgendwas_live', options: { art: 'alle' }, style: { bgcolor: FARBE.rot, color: FARBE.weiss } }],
-	}
-	defs.anzeige_spenden = {
-		type: 'simple',
+		icon: 'live',
+		text: `$(${label}:live_name)`,
+		color: FARBE.creme,
+		bgcolor: FARBE.nacht,
+		vorschau: 'Thommy',
+		steps: keinKlick(),
+		feedbacks: [{ feedbackId: 'irgendwas_live', options: { art: 'alle' }, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
+	defs.anzeige_spenden = taste({
 		name: 'Anzeige: Spendenstand',
-		style: mitIcon('spenden', { text: `$(${label}:spendenstand)`, size: 'auto', color: FARBE.gold, bgcolor: FARBE.nacht }),
-		previewStyle: { text: '12.480 €' },
-		steps: [{ down: [], up: [] }],
+		icon: 'spenden',
+		text: `$(${label}:spendenstand)`,
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
+		vorschau: '12.480 €',
+		steps: keinKlick(),
 		feedbacks: [],
-	}
+	})
 
 	const struktur = [
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
@@ -223,9 +300,6 @@ export function presets(grafiken, label) {
 	]
 	return { struktur, defs }
 }
-
-/** Icon on top, label at the bottom (icons are 72×72 PNGs from icons/generator.html). */
-const mitIcon = (icon, style) => (ICONS[icon] ? { ...style, png64: ICONS[icon], pngalignment: 'center:top', alignment: 'center:bottom', size: '14' } : style)
 
 /** Signature of everything that changes the definitions (not the live state). */
 export const listenSignatur = (grafiken) => JSON.stringify(grafiken.map((g) => [g.kuerzel, g.name, g.typ]))

@@ -43,16 +43,37 @@ test('feedbacks follow the live graphic', () => {
 	assert.strictEqual(fb.logo.callback({ options: {} }), true)
 })
 
+const variante = (p, typ) => p.variants.find((v) => v.type === typ)
+
 test('presets: one button per graphic, grouped, name via variable', () => {
 	const { struktur, defs } = def.presets(beispiel.daten.grafiken, 'wk-grafik')
 	assert.deepStrictEqual(struktur.find((s) => s.id === 'bauchbinden').definitions, ['grafik_thommy'])
 	assert.deepStrictEqual(struktur.find((s) => s.id === 'vollbild').definitions, ['grafik_vollbild-qr'])
 	const p = defs.grafik_thommy
-	assert.strictEqual(p.type, 'simple')
-	assert.strictEqual(p.style.text, '$(wk-grafik:name_thommy)')
-	assert.deepStrictEqual(p.steps[0].down[0], { actionId: 'zeigen', options: { grafik: 'thommy', modus: 'umschalten' } })
-	assert.strictEqual(p.feedbacks[0].feedbackId, 'live')
+	assert.strictEqual(p.type, 'alternatives')
+	assert.deepStrictEqual(p.variants.map((v) => v.type), ['layered', 'simple'])
+	const text = variante(p, 'layered').elements.find((e) => e.type === 'text')
+	assert.strictEqual(text.text, '$(wk-grafik:name_thommy)')
+	assert.strictEqual(variante(p, 'simple').style.text, '$(wk-grafik:name_thommy)')
+	for (const v of p.variants) {
+		assert.deepStrictEqual(v.steps[0].down[0], { actionId: 'zeigen', options: { grafik: 'thommy', modus: 'umschalten' } })
+		assert.strictEqual(v.feedbacks[0].feedbackId, 'live')
+	}
 	for (const s of struktur) for (const id of s.definitions) assert.ok(defs[id], `preset ${id} missing`)
+})
+
+test('label and pictogram have separate areas, live feedback recolours both', () => {
+	const { icon, text } = def.LAYOUT
+	assert.ok(icon.y + icon.height <= text.y, 'pictogram must end above the label area')
+	assert.ok(text.y + text.height <= 100)
+	const { defs } = def.presets(beispiel.daten.grafiken, 'wk')
+	const l = variante(defs.grafik_thommy, 'layered')
+	const t = l.elements.find((e) => e.id === 'text')
+	assert.strictEqual(t.fontsizeAllowShrink, true)
+	assert.ok(t.outlineColor !== undefined, 'label needs an outline for contrast')
+	const ziele = l.feedbacks[0].styleOverrides.map((o) => `${o.elementId}.${o.elementProperty}`)
+	assert.deepStrictEqual(ziele, ['hintergrund.color', 'text.color'])
+	for (const o of l.feedbacks[0].styleOverrides) assert.ok(l.elements.some((e) => e.id === o.elementId))
 })
 
 test('every graphic type and control button gets a PNG icon', () => {
@@ -60,11 +81,14 @@ test('every graphic type and control button gets a PNG icon', () => {
 	const grafiken = typen.map((typ, i) => ({ id: String(i), kuerzel: `k${i}x`, name: typ, typ }))
 	const { defs } = def.presets(grafiken, 'wk')
 	for (const [id, p] of Object.entries(defs)) {
-		assert.ok(p.style.png64, `${id} has no icon`)
-		const png = Buffer.from(p.style.png64, 'base64')
+		const bild = variante(p, 'layered').elements.find((e) => e.type === 'image').base64Image
+		assert.ok(bild?.startsWith('data:image/png;base64,'), `${id} has no icon`)
+		const simple = variante(p, 'simple').style
+		assert.strictEqual(bild, 'data:image/png;base64,' + simple.png64)
+		const png = Buffer.from(simple.png64, 'base64')
 		assert.strictEqual(png.subarray(1, 4).toString(), 'PNG', `${id}: not a PNG`)
-		assert.strictEqual(png.readUInt32BE(16), 72, `${id}: width must be 72`)
-		assert.strictEqual(p.style.pngalignment, 'center:top')
+		// pictogram only (5:3), so it fits the icon area without covering the label
+		assert.strictEqual(png.readUInt32BE(16) / png.readUInt32BE(20), 5 / 3, `${id}: icon must be 5:3`)
 	}
 })
 
