@@ -22,7 +22,7 @@ Soll Companion oder ein zweiter Rechner im Netzwerk die Grafiken steuern, starte
 2. URL: `http://localhost:8080/ausgabe.html`, Breite **1920**, Höhe **1080**
 3. „Quelle herunterfahren, wenn nicht sichtbar“ **aus** lassen
 
-Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decken alles ab. Die Logo-Ecke und die Spendenstand-Ecke (Betrag mit Skala bis zum Ziel) blenden sich hinter Vollbildern automatisch aus.
+Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decken alles ab. Die Logo-Ecke, die Spendenstand-Ecke (Betrag mit Skala bis zum Ziel, unten rechts) und die QR-Code-Ecke (unten links) blenden sich hinter Vollbildern automatisch aus.
 
 ## Editor
 
