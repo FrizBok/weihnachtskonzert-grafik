@@ -24,7 +24,8 @@ Die Tests laufen außerdem automatisch auf GitHub bei jedem Push und jedem Pull 
 | `lib/standard.js` | Grafiken und Einstellungen beim allerersten Start |
 | `lib/spenden.js` | Quellen für den Spendenstand (PayPal, betterplace, JSON) |
 | `lib/companion.js` | Kürzel und Live-Rückmeldung an Bitfocus Companion |
-| `public/editor.*` | Oberfläche (Editor und Übersicht) |
+| `lib/liveansicht.js` | Spalten der Live-Ansicht (prüfen, reparieren, Standardspalten) |
+| `public/editor.*` | Oberfläche (Editor, Übersicht und Live-Ansicht) |
 | `public/einstellungen.*` | Einstellungsseite (Spenden, Stream Deck, Fußzeile) |
 | `public/verbindung.js`, `public/sse-worker.js` | Eine gemeinsame Live-Verbindung für alle offenen Editor- und Einstellungs-Tabs (Browser erlauben nur 6 Verbindungen je Server) |
 | `public/ausgabe.html` | OBS-Ausgabe |

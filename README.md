@@ -30,7 +30,7 @@ Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decke
 |---|---|
 | Links | Alle Grafiken. Die Nummer ist die Adresse für Stream Deck. Mit „+ Neu“ legst du eine Grafik an. |
 | Mitte | Vorschau (mit Plakat, transparent oder schwarz, Safe-Area, Animation) und Formular: **Speichern**, **Duplizieren**, ↑↓, Verwerfen, Löschen |
-| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Logo-Ecke, Spendenstand-Ecke, Countdown bis Sendebeginn, Spendenstand und Zusatzbetrag |
+| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Kasten **Ecken** (Schalter für Logo, Spendenstand und QR-Code, darunter Häkchen für Skala/Transparent), Kasten **Countdown-Tafel**, Kasten **Spendenstand** („Stand setzen · Zusatzbetrag“ klappt auf) |
 
 - Änderungen gehen erst mit **Speichern** (Strg+S) in die Sendung. „Einblenden“ speichert offene Änderungen vorher automatisch.
 - Wird eine Grafik bearbeitet, während sie läuft, ändert sich der Text in der Sendung ohne neue Animation.
@@ -59,6 +59,15 @@ Oben rechts schaltest du zwischen **Editor** und **Übersicht & Ablauf** um. Die
 - **Einblenden / Ausblenden** direkt auf jeder Kachel. Die laufende Grafik ist rot markiert.
 - **▶ Nächste einblenden** nimmt die Grafik nach der ausgewählten („Als Nächstes“ markiert). So klickst du dich am Abend einfach durch den Ablauf.
 - Die Nummer ist auch die Stream-Deck-Nummer (`/api/zeigen/3`). Tasten mit Kürzel oder aus dem Companion-Modul bleiben beim Umsortieren richtig.
+
+## Live-Ansicht
+
+Der dritte Reiter oben rechts, **● Live**, ist für die Sendung gedacht. Oben siehst du alles auf einen Blick: Programm-Monitor mit Restzeit, Ecken (Logo, Spendenstand, QR-Code), Countdown-Tafel und Spendenstand. Darunter liegen alle Grafiken als Karten in Spalten.
+
+- **Klick** auf eine Karte wählt sie vor („Vorgewählt“ unter dem Monitor). **Einblenden** (oder Strg+Enter) bringt sie auf Sendung, **Doppelklick** auf eine Karte ebenso. Doppelklick auf die laufende Karte blendet sie aus, Esc auch.
+- **Umsortieren:** Karte am Griff ⋮⋮ in eine andere Spalte oder an eine andere Stelle ziehen. Mit der Tastatur: Karte anwählen, dann Alt + Pfeiltasten.
+- **Spalten:** „+ Spalte“ legt eine neue an. Doppelklick auf den Spaltennamen benennt sie um. Über ⋯ lässt sich eine Spalte umbenennen, nach links/rechts schieben oder löschen (ihre Karten wandern in die Nachbarspalte).
+- Die Anordnung wird **sofort gespeichert**, auch für andere offene Editoren. Sie ist unabhängig vom Ablauf: Nummern und Stream-Deck-Tasten ändern sich dadurch nicht. Neue Grafiken erscheinen nach dem Speichern in der Spalte der Grafik, die im Ablauf davor steht.
 
 ## Grafiktypen
 

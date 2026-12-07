@@ -14,7 +14,7 @@
     <div class="status" id="saveStatus"><span class="dot ok"></span><span>Gespeichert</span></div>
     <div class="status" id="connStatus"><span class="dot"></span><span>Verbinde …</span></div>
     <div class="seg" id="modusSeg" role="group" aria-label="Ansicht">
-      <button data-modus="editor" class="is-on">Editor</button><button data-modus="uebersicht">Übersicht &amp; Ablauf</button>
+      <button data-modus="editor" class="is-on">Editor</button><button data-modus="uebersicht">Übersicht &amp; Ablauf</button><button data-modus="live" title="Alles für die Sendung auf einen Blick, Grafiken in Spalten">● Live</button>
     </div>
     <a class="btn ghost sm" href="einstellungen.html" target="wk-einstellungen" title="Spendenlink, automatischer Spendenstand, Stream Deck, Companion-Modul">⚙ Einstellungen</a>
     <button class="btn ghost sm" id="btnExport" title="Alle Grafiken und Einstellungen als Datei sichern">Exportieren</button>
@@ -65,64 +65,94 @@
       <div class="kacheln" id="kacheln"></div>
     </section>
 
+    <!-- ===== live view: graphics in columns (only in the "Live" view) ===== -->
+    <section class="col-board" id="board" hidden>
+      <div class="board-kopf">
+        <h2>Grafiken</h2>
+        <span class="hint" id="boardHinweis"></span>
+        <span class="spacer"></span>
+        <button class="btn ghost sm" id="boardNeueSpalte">+ Spalte</button>
+      </div>
+      <div class="spalten" id="spalten"></div>
+    </section>
+
     <!-- ===== on air ===== -->
     <section class="col-live">
-      <h2>Sendung</h2>
-      <div class="monitor" id="monitor"><span class="tag" id="monTag">PROGRAMM</span><iframe id="monFrame" src="ausgabe.html?monitor" title="Programm-Monitor" tabindex="-1"></iframe></div>
-      <div class="onair-line" id="onairLine">Nichts eingeblendet</div>
-      <div class="live-btns">
-        <button class="btn take" id="btnTake" title="Strg + Enter">Einblenden</button>
-        <button class="btn off" id="btnOff" title="Esc">Ausblenden</button>
-      </div>
-      <div class="row">
-        <button class="btn ghost toggle" id="btnBug" style="flex:1">Logo-Ecke</button>
-        <button class="btn ghost toggle" id="btnEcke" style="flex:1" title="Spendenstand mit Skala in einer Ecke der Ausgabe. Ecke und Überschrift in den Einstellungen.">Spendenstand-Ecke</button>
-      </div>
-      <div class="row ecke-optionen">
-        <span class="ecke-label">Spendenstand</span>
-        <button class="btn ghost toggle sm" id="btnSkala" title="Spendenstand-Ecke: Balken mit Skala bis zum Spendenziel">Skala</button>
-        <button class="btn ghost toggle sm" id="btnTransparent" title="Spendenstand-Ecke ohne Hintergrundkasten">Transparent</button>
-      </div>
-      <div class="row ecke-optionen">
-        <button class="btn ghost toggle" id="btnQr" style="flex:1" title="Spenden-QR-Code in einer Ecke (Standard unten links). Weicht Bauchbinden aus.">QR-Code-Ecke</button>
-        <button class="btn ghost toggle sm" id="btnQrTransparent" title="QR-Code ohne helle Kachel, Code in hellen Linien">Transparent</button>
+      <div class="kasten k-sendung">
+        <h2>Sendung</h2>
+        <div class="monitor" id="monitor"><span class="tag" id="monTag">PROGRAMM</span><iframe id="monFrame" src="ausgabe.html?monitor" title="Programm-Monitor" tabindex="-1"></iframe></div>
+        <div class="onair-line" id="onairLine">Nichts eingeblendet</div>
+        <div class="bereit-line" id="bereitLine"></div>
+        <div class="live-btns">
+          <button class="btn take" id="btnTake" title="Strg + Enter">Einblenden</button>
+          <button class="btn off" id="btnOff" title="Esc">Ausblenden</button>
+        </div>
       </div>
 
-      <h3>Countdown</h3>
-      <div class="cd-steuer">
-        <div class="seg" id="cdModus" role="group" aria-label="Countdown bis"><button data-m="minuten">Minuten</button><button data-m="uhrzeit">Uhrzeit</button></div>
-        <input type="text" id="cdMinuten" inputmode="decimal" placeholder="z. B. 10" aria-label="Minuten bis zum Start">
-        <input type="time" id="cdUhrzeit" aria-label="Uhrzeit des Starts">
-        <button class="btn primary" id="cdOk" title="Neue Zeit übernehmen. Erst dann ändert sich der Countdown in der Ausgabe.">Bestätigen</button>
+      <div class="kasten k-ecken">
+        <div class="kasten-kopf"><h3>Ecken</h3><span class="hint">bleiben, bis du sie ausschaltest</span></div>
+        <div class="eck-zeile">
+          <span class="eck-name"><i class="led" id="ledBug"></i>Logo</span>
+          <button class="schalter" id="btnBug" role="switch" aria-checked="false" title="Logo-Ecke ein- und ausschalten"><i></i><span>Aus</span></button>
+        </div>
+        <div class="eck-zeile">
+          <span class="eck-name"><i class="led" id="ledEcke"></i>Spendenstand<small id="eckePos"></small></span>
+          <button class="schalter" id="btnEcke" role="switch" aria-checked="false" title="Spendenstand mit Skala in einer Ecke der Ausgabe. Ecke und Überschrift in den Einstellungen."><i></i><span>Aus</span></button>
+          <div class="eck-optionen">
+            <button class="chip" id="btnSkala" aria-pressed="false" title="Spendenstand-Ecke: Balken mit Skala bis zum Spendenziel">Skala</button>
+            <button class="chip" id="btnTransparent" aria-pressed="false" title="Spendenstand-Ecke ohne Hintergrundkasten">Transparent</button>
+          </div>
+        </div>
+        <div class="eck-zeile">
+          <span class="eck-name"><i class="led" id="ledQr"></i>QR-Code<small id="qrPos"></small></span>
+          <button class="schalter" id="btnQr" role="switch" aria-checked="false" title="Spenden-QR-Code in einer Ecke (Standard unten links). Weicht Bauchbinden aus."><i></i><span>Aus</span></button>
+          <div class="eck-optionen">
+            <button class="chip" id="btnQrTransparent" aria-pressed="false" title="QR-Code ohne helle Kachel, Code in hellen Linien">Transparent</button>
+          </div>
+        </div>
       </div>
-      <input type="text" id="cdTitel" class="cd-titel-in" placeholder="Überschrift über der Uhr" aria-label="Überschrift über der Uhr">
-      <div class="cd-info" id="cdInfo">Noch keine Zeit bestätigt</div>
-      <p class="hint cd-dirty" id="cdDirty" hidden>Geändert, aber noch nicht übernommen. „Bestätigen“ setzt die neue Zeit.</p>
-      <button class="btn ghost toggle" id="btnCountdown" style="width:100%" title="Countdown-Tafel in der Ausgabe ein- und ausblenden">Countdown aus</button>
 
-      <h3>Spendenstand</h3>
-      <div class="betrag" id="betragGross">–</div>
-      <div class="bar-mini"><i id="betragBar"></i></div>
-      <div class="betrag-sub" id="betragSub"></div>
-      <div class="inline">
-        <input type="text" id="inBetrag" inputmode="decimal" placeholder="Neuer Stand in €" aria-label="Neuer Spendenstand in Euro">
-        <button class="btn primary" id="btnBetrag">Setzen</button>
+      <div class="kasten k-countdown">
+        <div class="kasten-kopf"><h3>Countdown-Tafel</h3><button class="schalter" id="btnCountdown" role="switch" aria-checked="false" title="Countdown-Tafel in der Ausgabe ein- und ausblenden"><i></i><span>Aus</span></button></div>
+        <div class="cd-steuer">
+          <div class="seg" id="cdModus" role="group" aria-label="Countdown bis"><button data-m="minuten">Minuten</button><button data-m="uhrzeit">Uhrzeit</button></div>
+          <input type="text" id="cdMinuten" inputmode="decimal" placeholder="z. B. 10" aria-label="Minuten bis zum Start">
+          <input type="time" id="cdUhrzeit" aria-label="Uhrzeit des Starts">
+          <button class="btn primary" id="cdOk" title="Neue Zeit übernehmen. Erst dann ändert sich der Countdown in der Ausgabe.">Bestätigen</button>
+        </div>
+        <input type="text" id="cdTitel" class="cd-titel-in" placeholder="Überschrift über der Uhr" aria-label="Überschrift über der Uhr">
+        <div class="cd-info" id="cdInfo">Noch keine Zeit bestätigt</div>
+        <p class="hint cd-dirty" id="cdDirty" hidden>Geändert, aber noch nicht übernommen. „Bestätigen“ setzt die neue Zeit.</p>
       </div>
-      <div class="inline aendern">
-        <input type="text" id="inAenderung" inputmode="decimal" placeholder="z. B. 37,50" aria-label="Betrag in Euro, der hinzugefügt oder abgezogen wird">
-        <button class="btn ghost" id="btnPlus" title="Betrag hinzufügen">+ Hinzufügen</button>
-        <button class="btn ghost" id="btnMinus" title="Betrag abziehen">− Abziehen</button>
-      </div>
-      <div class="quick" id="quick"></div>
-      <div class="aenderung" id="aenderung" hidden>
-        <div class="aenderung-text" id="aenderungText"></div>
-        <div class="row"><button class="btn primary sm" id="aenderungJa">Bestätigen</button><button class="btn ghost sm" id="aenderungNein">Abbrechen</button></div>
-      </div>
-      <p class="hint" id="quelleHinweis"></p>
 
-      <label class="f zusatz">Zusatzbetrag in € (z. B. Spendendose vor Ort, wird immer addiert)<input type="number" id="sZusatz" min="0" step="10"></label>
-      <div class="src-status" id="srcStatus" hidden></div>
+      <div class="kasten k-spenden">
+        <div class="kasten-kopf"><h3>Spendenstand</h3></div>
+        <div class="betrag" id="betragGross">–</div>
+        <div class="bar-mini"><i id="betragBar"></i></div>
+        <div class="betrag-sub" id="betragSub"></div>
+        <div class="inline aendern">
+          <input type="text" id="inAenderung" inputmode="decimal" placeholder="z. B. 37,50" aria-label="Betrag in Euro, der hinzugefügt oder abgezogen wird">
+          <button class="btn ghost" id="btnPlus" title="Betrag hinzufügen">+ Hinzufügen</button>
+          <button class="btn ghost" id="btnMinus" title="Betrag abziehen">− Abziehen</button>
+        </div>
+        <div class="quick" id="quick"></div>
+        <div class="aenderung" id="aenderung" hidden>
+          <div class="aenderung-text" id="aenderungText"></div>
+          <div class="row"><button class="btn primary sm" id="aenderungJa">Bestätigen</button><button class="btn ghost sm" id="aenderungNein">Abbrechen</button></div>
+        </div>
+        <div class="src-status" id="srcStatus" hidden></div>
+        <p class="hint" id="quelleHinweis"></p>
+        <details class="mehr" id="spendenMehr">
+          <summary>Stand setzen · Zusatzbetrag</summary>
+          <div class="inline">
+            <input type="text" id="inBetrag" inputmode="decimal" placeholder="Neuer Stand in €" aria-label="Neuer Spendenstand in Euro">
+            <button class="btn primary" id="btnBetrag">Setzen</button>
+          </div>
+          <label class="f zusatz">Zusatzbetrag in € (z. B. Spendendose vor Ort, wird immer addiert)<input type="number" id="sZusatz" min="0" step="10"></label>
+        </details>
+      </div>
 
+      <div class="k-fuss">
       <p class="hint einst-hinweis">Spendenlink, Spendenziel, automatischer Spendenstand, Stream Deck und Fußzeile: <a href="einstellungen.html" target="wk-einstellungen">Einstellungen öffnen</a></p>
 
       <details>
@@ -133,6 +163,7 @@
           <p class="hint">Tasten im Editor: <span class="kbd">Strg+S</span> speichern · <span class="kbd">Strg+Enter</span> einblenden · <span class="kbd">Esc</span> ausblenden</p>
         </div>
       </details>
+      </div>
     </section>
   </main>
 </div>

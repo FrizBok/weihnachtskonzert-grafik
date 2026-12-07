@@ -9,6 +9,7 @@ const { standardDaten, FUSSZEILE, SPENDEN_ECKE } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
 const countdown = require('./lib/countdown');
+const liveansicht = require('./lib/liveansicht');
 
 const PORT = Number(process.env.PORT) || 8080;
 // 127.0.0.1 = only this computer. Set HOST=0.0.0.0 to allow e.g. Companion on another machine.
@@ -49,6 +50,7 @@ function normalisiere(d) {
   if (alt && !('transparent' in alt) && alt.position === 'oben-links') alt.position = SPENDEN_ECKE.position;
   d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(alt || {}) });
   d.einstellungen.countdown = countdown.normalisiere(d.einstellungen.countdown);
+  d.einstellungen.liveAnsicht = liveansicht.normalisiere(d.einstellungen.liveAnsicht, d.grafiken);
   return d;
 }
 
@@ -223,6 +225,8 @@ async function route(req, res) {
     // The countdown is owned by /api/countdown (set only on „Bestätigen“).
     neu.einstellungen.countdown = daten.einstellungen.countdown;
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
+    // The live view's columns are owned by /api/liveansicht (saved on every drag).
+    neu.einstellungen.liveAnsicht = daten.einstellungen.liveAnsicht;
     normalisiere(neu);
     const quelleAlt = JSON.stringify(daten.einstellungen.spenden.quelle);
     daten = neu;
@@ -256,6 +260,16 @@ async function route(req, res) {
     if (JSON.stringify(e.spenden.quelle) !== quelleAlt) planeAbfrage();
     sendeZustand();
     return json(res, 200, { ok: true });
+  }
+
+  // Live view: columns of graphics, saved right away on every drag. Only the arrangement changes.
+  if (p === '/api/liveansicht' && m === 'PUT') {
+    const b = await body(req);
+    liveansicht.pruefe(b);
+    daten.einstellungen.liveAnsicht = liveansicht.normalisiere(b, daten.grafiken);
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, liveAnsicht: daten.einstellungen.liveAnsicht });
   }
 
   // Companion module package for download on the settings page (newest .tgz in companion-modul/)

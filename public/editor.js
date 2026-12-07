@@ -24,7 +24,8 @@ function toast(text, fehler) {
   t.textContent = text; t.classList.toggle('err', !!fehler); t.classList.add('zeigen');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('zeigen'), fehler ? 5000 : 2200);
 }
-const ohneBetrag = (d) => { const c = clone(d); delete c.einstellungen.spenden.betrag; return JSON.stringify(c); };
+// the live view's columns are saved on their own (/api/liveansicht), so they never count as unsaved edits
+const ohneBetrag = (d) => { const c = clone(d); delete c.einstellungen.spenden.betrag; delete c.einstellungen.liveAnsicht; return JSON.stringify(c); };
 const istDirty = () => server && entwurf && ohneBetrag(entwurf) !== ohneBetrag(server.daten);
 const grafik = (id, d = entwurf) => d.grafiken.find((g) => g.id === id);
 function grafikDirty(id) {
@@ -272,27 +273,40 @@ $('#btnSkala').addEventListener('click', () => api('GET', '/api/spendenecke/skal
 $('#btnTransparent').addEventListener('click', () => api('GET', '/api/spendenecke/transparent/toggle').catch((e) => toast(e.message, true)));
 $('#btnQrTransparent').addEventListener('click', () => api('GET', '/api/spendenqr/transparent/toggle').catch((e) => toast(e.message, true)));
 
+// on/off switches (state shown by the switch and a green light) and option chips
+const ECK_NAMEN = { 'oben-links': 'oben links', 'oben-rechts': 'oben rechts', 'unten-rechts': 'unten rechts', 'unten-links': 'unten links' };
+function schalter(sel, an, led) {
+  const b = $(sel);
+  b.classList.toggle('is-on', !!an);
+  b.setAttribute('aria-checked', an ? 'true' : 'false');
+  b.querySelector('span').textContent = an ? 'An' : 'Aus';
+  if (led) $(led).classList.toggle('an', !!an);
+}
+function chip(sel, an) {
+  $(sel).classList.toggle('is-on', !!an);
+  $(sel).setAttribute('aria-pressed', an ? 'true' : 'false');
+}
+
 function renderLive() {
   const { live, daten } = server;
   const g = live.aktiv && grafik(live.aktiv, daten);
   $('#monitor').classList.toggle('onair', !!g);
   $('#monTag').textContent = g ? 'AUF SENDUNG' : 'PROGRAMM';
-  $('#btnBug').classList.toggle('is-on', !!live.bug);
-  $('#btnBug').textContent = live.bug ? 'Logo-Ecke an' : 'Logo-Ecke aus';
-  $('#btnEcke').classList.toggle('is-on', !!live.spendenEcke);
-  $('#btnEcke').textContent = live.spendenEcke ? 'Spendenstand-Ecke an' : 'Spendenstand-Ecke aus';
-  $('#btnCountdown').classList.toggle('is-on', !!live.countdown);
-  $('#btnCountdown').textContent = live.countdown ? 'Countdown-Tafel an' : 'Countdown-Tafel aus';
+  schalter('#btnBug', live.bug, '#ledBug');
+  schalter('#btnEcke', live.spendenEcke, '#ledEcke');
+  schalter('#btnCountdown', live.countdown);
   renderCountdown();
-  $('#btnQr').classList.toggle('is-on', !!live.spendenQr);
-  $('#btnQr').textContent = live.spendenQr ? 'QR-Code-Ecke an' : 'QR-Code-Ecke aus';
+  schalter('#btnQr', live.spendenQr, '#ledQr');
   const ek = WK.ecke(server.daten.einstellungen);
-  $('#btnSkala').classList.toggle('is-on', !!ek.skala);
-  $('#btnTransparent').classList.toggle('is-on', !!ek.transparent);
-  $('#btnQrTransparent').classList.toggle('is-on', !!ek.qrTransparent);
+  chip('#btnSkala', ek.skala);
+  chip('#btnTransparent', ek.transparent);
+  chip('#btnQrTransparent', ek.qrTransparent);
+  $('#eckePos').textContent = ECK_NAMEN[ek.position] || '';
+  $('#qrPos').textContent = ECK_NAMEN[ek.qrPosition] || '';
   const sel = auswahl && grafik(auswahl);
   $('#btnTake').disabled = !sel;
   $('#btnTake').textContent = sel && istDirty() ? 'Speichern & einblenden' : 'Einblenden';
+  $('#bereitLine').innerHTML = sel ? `Vorgewählt: <b>${esc(sel.name || '(ohne Namen)')}</b>` : 'Keine Grafik vorgewählt';
   $('#btnOff').disabled = !g;
   countdown();
 }
@@ -434,6 +448,9 @@ $('#aenderungJa').addEventListener('click', async () => {
 });
 
 $('#obsUrl').textContent = location.origin + '/ausgabe.html';
+// "Stand setzen · Zusatzbetrag" stays open or closed as the operator left it
+$('#spendenMehr').open = localStorage.getItem('wk-spenden-mehr') === '1';
+$('#spendenMehr').addEventListener('toggle', () => localStorage.setItem('wk-spenden-mehr', $('#spendenMehr').open ? '1' : '0'));
 
 // ---------- Kürzel (Stream Deck short name) ----------
 const kuerzelGueltig = (k) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(k) && !/^\d+$/.test(k);
@@ -466,16 +483,19 @@ addEventListener('keydown', (e) => {
 // ---------- overview & running order ----------
 // All graphics as tiles with a small static preview. The order of the tiles is the running order
 // (the same order as the list and the Stream Deck numbers); it changes only with "Speichern".
-let modus = localStorage.getItem('wk-modus') === 'uebersicht' ? 'uebersicht' : 'editor';
+const MODI = ['editor', 'uebersicht', 'live'];
+let modus = MODI.includes(localStorage.getItem('wk-modus')) ? localStorage.getItem('wk-modus') : 'editor';
 let uebersichtSig = null;
 function setzeModus(m) {
   modus = m;
   localStorage.setItem('wk-modus', m);
   document.body.classList.toggle('modus-uebersicht', m === 'uebersicht');
+  document.body.classList.toggle('modus-live', m === 'live');
   $('#uebersicht').hidden = m !== 'uebersicht';
+  $('#board').hidden = m !== 'live';
   $('#modusSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b.dataset.modus === m));
-  uebersichtSig = null;
-  if (m === 'editor') { formFuer = null; renderAlles(); } else renderUebersicht();
+  uebersichtSig = null; boardSig = null;
+  if (m === 'editor') { formFuer = null; renderAlles(); } else if (m === 'uebersicht') renderUebersicht(); else renderBoard();
 }
 $('#modusSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setzeModus(b.dataset.modus); });
 
@@ -624,6 +644,329 @@ $('#ueNaechste').addEventListener('click', () => {
   renderAlles();
 });
 
+// ---------- live view: graphics in columns ----------
+// Columns are named and filled by the operator (drag a card by its handle ⋮⋮, or Alt + arrow keys).
+// The arrangement is saved right away and is independent of the running order, so list numbers
+// and Stream Deck keys never change. Cards show the saved graphic, i.e. what goes on air.
+// A click only selects a card (no accidental take); it goes on air with „Einblenden“, Strg+Enter or a double click.
+let boardSig = null;
+let boardZieht = null;        // id of the card being dragged
+let boardNachZiehen = false;  // a server update arrived while dragging: render afterwards
+let spaltenMenue = null;      // id of the column whose menu is open
+let spalteUmbenennen = null;  // id of the column whose title is being edited
+let spalteLoeschen = null;    // id of the column asking "really delete?"
+let baut = false;             // true while the columns are being rebuilt (removing a focused field fires focusout)
+
+const laSpalten = () => (server.daten.einstellungen.liveAnsicht && server.daten.einstellungen.liveAnsicht.spalten) || [];
+const gespeichert = (id) => server.daten.grafiken.find((g) => g.id === id);
+
+$('#boardHinweis').textContent = 'Klick wählt vor, „Einblenden“ oder Doppelklick bringt sie auf Sendung. Zum Umsortieren am Griff ⋮⋮ ziehen.';
+
+async function speichereSpalten(spalten) {
+  const vorher = server.daten.einstellungen.liveAnsicht;
+  // show the new arrangement at once; the server answers with the checked one
+  server.daten.einstellungen.liveAnsicht = { spalten };
+  if (entwurf) entwurf.einstellungen.liveAnsicht = clone({ spalten });
+  boardSig = null; renderBoard();
+  try {
+    const r = await api('PUT', '/api/liveansicht', { spalten });
+    server.daten.einstellungen.liveAnsicht = r.liveAnsicht;
+    if (entwurf) entwurf.einstellungen.liveAnsicht = clone(r.liveAnsicht);
+  } catch (e) {
+    server.daten.einstellungen.liveAnsicht = vorher;
+    if (entwurf) entwurf.einstellungen.liveAnsicht = clone(vorher);
+    toast('Anordnung nicht gespeichert: ' + e.message, true);
+  }
+  boardSig = null; renderBoard();
+}
+
+function renderBoard() {
+  if (modus !== 'live' || !server) return;
+  if (boardZieht) { boardNachZiehen = true; return; }
+  const sig = JSON.stringify([server.daten.grafiken, server.daten.einstellungen, spaltenMenue, spalteUmbenennen, spalteLoeschen]);
+  if (sig !== boardSig) { boardSig = sig; baueBoard(); }
+  markiereBoard();
+}
+
+function baueBoard() {
+  const box = $('#spalten');
+  const fokus = document.activeElement && document.activeElement.closest('.karte')?.dataset.id;
+  // a title being typed survives a rebuild (e.g. when the server confirms the new column)
+  const altEin = box.querySelector('.spalte-titel-in');
+  const getippt = altEin && altEin.closest('.spalte').dataset.spalte === spalteUmbenennen
+    ? { wert: altEin.value, von: altEin.selectionStart, bis: altEin.selectionEnd } : null;
+  baut = true;
+  box.innerHTML = '';
+  baut = false;
+  const spalten = laSpalten();
+  spalten.forEach((s, si) => {
+    const el = document.createElement('div');
+    el.className = 'spalte';
+    el.dataset.spalte = s.id;
+    const ziel = spalten[si > 0 ? si - 1 : 1];
+    el.innerHTML = `
+      <div class="spalte-kopf">
+        ${spalteUmbenennen === s.id
+          ? `<input type="text" class="spalte-titel-in" value="${esc(s.titel)}" maxlength="40" aria-label="Name der Spalte">`
+          : `<h3 title="Doppelklick zum Umbenennen">${esc(s.titel)}</h3>`}
+        <span class="spalte-zahl">${s.ids.filter(gespeichert).length}</span>
+        <button class="btn ghost sm" data-s="menue" title="Spalte umbenennen, verschieben, löschen" aria-expanded="${spaltenMenue === s.id}">⋯</button>
+      </div>
+      ${spaltenMenue === s.id ? `<div class="spalte-menue">
+        ${spalteLoeschen === s.id
+          ? `<span>Spalte löschen?${s.ids.length && ziel ? ` Die Karten kommen nach „${esc(ziel.titel)}“.` : ''}</span>
+             <button class="btn danger sm" data-s="loeschen-ja">Ja, löschen</button><button class="btn ghost sm" data-s="loeschen-nein">Nein</button>`
+          : `<button class="btn ghost sm" data-s="umbenennen">Umbenennen</button>
+             <button class="btn ghost sm" data-s="links" title="Spalte nach links"${si === 0 ? ' disabled' : ''}>◀</button>
+             <button class="btn ghost sm" data-s="rechts" title="Spalte nach rechts"${si === spalten.length - 1 ? ' disabled' : ''}>▶</button>
+             <button class="btn danger sm" data-s="loeschen"${spalten.length < 2 ? ' disabled title="Die letzte Spalte bleibt"' : ''}>Löschen</button>`}
+      </div>` : ''}
+      <div class="spalte-inhalt"></div>`;
+    const inhalt = el.querySelector('.spalte-inhalt');
+    for (const id of s.ids) {
+      const g = gespeichert(id);
+      if (g && TYPEN[g.typ]) inhalt.appendChild(baueKarte(g));
+    }
+    if (!inhalt.children.length) inhalt.innerHTML = '<p class="spalte-leer">Karten hierher ziehen</p>';
+    box.appendChild(el);
+  });
+  // mini previews need the cards in the document to measure the lower thirds
+  box.querySelectorAll('.karte').forEach(miniVorschau);
+  const ein = box.querySelector('.spalte-titel-in');
+  if (ein && getippt) { ein.value = getippt.wert; ein.focus(); ein.setSelectionRange(getippt.von, getippt.bis); }
+  else if (ein) { ein.focus(); ein.select(); }
+  else if (fokus) box.querySelector(`.karte[data-id="${CSS.escape(fokus)}"]`)?.focus();
+}
+
+function baueKarte(g) {
+  const t = TYPEN[g.typ];
+  const k = document.createElement('div');
+  k.className = 'karte';
+  k.dataset.id = g.id;
+  k.tabIndex = 0;
+  k.setAttribute('role', 'button');
+  k.title = `${g.name || '(ohne Namen)'}${g.kuerzel ? ' · Kürzel ' + g.kuerzel : ''}\nAlt + Pfeiltasten verschieben die Karte`;
+  const info = `${t.label} · ${g.standzeit > 0 ? g.standzeit + ' s' : 'bis Ausblenden'}`;
+  k.innerHTML = `
+    <span class="griff" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⋮⋮</span>
+    <div class="mini${t.gruppe === 'vollbild' ? '' : ' bg-plakat'}"></div>
+    <div class="karte-text"><b>${esc(g.name || '(ohne Namen)')}</b><small data-info="${esc(info)}">${esc(info)}</small></div>`;
+  return k;
+}
+
+// The real graphic at 1920×1080, scaled down; lower thirds zoomed in on their own area (as in the overview).
+function miniVorschau(k) {
+  const g = gespeichert(k.dataset.id);
+  const mini = k.querySelector('.mini');
+  const stage = document.createElement('div');
+  stage.className = 'wk-stage static';
+  const el = WK.build(g, server.daten.einstellungen);
+  stage.appendChild(el);
+  mini.appendChild(stage);
+  WK.fertigstellen(el, server.daten.einstellungen, 0);
+  el.classList.add('on');
+  let zoom = 1, x = 0, y = 0;
+  if (TYPEN[g.typ].gruppe === 'bauchbinde') {
+    const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(), f = sr.width / 1920;
+    if (f > 0) {
+      const l = (r.left - sr.left) / f, t = (r.top - sr.top) / f, w = r.width / f, h = r.height / f, rand = 60;
+      zoom = Math.max(1, Math.min(2.4, 1920 / (w + 2 * rand), 1080 / (h + 2 * rand)));
+      x = Math.min(0, Math.max(1920 - 1920 * zoom, 960 - (l + w / 2) * zoom));
+      y = Math.min(0, Math.max(1080 - 1080 * zoom, 540 - (t + h / 2) * zoom));
+    }
+  }
+  const basis = mini.clientWidth / 1920;
+  stage.style.transform = `translate(${x * basis}px, ${y * basis}px) scale(${basis * zoom})`;
+}
+
+// live marking only touches classes and the status line, so it can run several times a second
+function markiereBoard() {
+  if (modus !== 'live' || !server) return;
+  const live = server.live;
+  const g = live.aktiv && gespeichert(live.aktiv);
+  const rest = g && g.standzeit > 0 ? Math.max(0, Math.ceil((live.seit + g.standzeit * 1000 - Date.now()) / 1000)) : null;
+  document.querySelectorAll('#spalten .karte').forEach((k) => {
+    const an = !!g && k.dataset.id === g.id;
+    k.classList.toggle('live', an);
+    k.classList.toggle('sel', k.dataset.id === auswahl);
+    k.setAttribute('aria-pressed', an ? 'true' : 'false');
+    const sm = k.querySelector('small');
+    const text = an ? `● LIVE · ${rest == null ? 'bis Ausblenden' : 'noch ' + rest + ' s'}` : sm.dataset.info;
+    if (sm.textContent !== text) sm.textContent = text;
+  });
+}
+setInterval(markiereBoard, 250);
+
+function zeigeOderVerstecke(id) {
+  if (server.live.aktiv === id) return ausblenden();
+  auswahl = id; formFuer = null;
+  einblenden();
+}
+
+$('#spalten').addEventListener('click', (e) => {
+  const sp = e.target.closest('.spalte');
+  const aktion = e.target.closest('[data-s]')?.dataset.s;
+  if (aktion && sp) return spaltenAktion(sp.dataset.spalte, aktion);
+  const k = e.target.closest('.karte');
+  if (!k || e.target.closest('.griff')) return;
+  if (auswahl !== k.dataset.id) { auswahl = k.dataset.id; formFuer = null; renderAlles(); }
+});
+$('#spalten').addEventListener('dblclick', (e) => {
+  const h = e.target.closest('.spalte-kopf h3');
+  if (h) { spalteUmbenennen = h.closest('.spalte').dataset.spalte; spaltenMenue = null; renderBoard(); return; }
+  const k = e.target.closest('.karte');
+  if (k && !e.target.closest('.griff')) zeigeOderVerstecke(k.dataset.id);
+});
+$('#spalten').addEventListener('keydown', (e) => {
+  const ein = e.target.closest('.spalte-titel-in');
+  if (ein) {
+    if (e.key === 'Enter') { e.preventDefault(); ein.blur(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); spalteUmbenennen = null; renderBoard(); }
+    return;
+  }
+  const k = e.target.closest('.karte');
+  if (!k || e.target !== k) return;
+  if (e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); return karteMitTaste(k.dataset.id, e.key); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); k.click(); }
+});
+// the title is saved when the field loses focus (Enter, Tab or a click elsewhere)
+$('#spalten').addEventListener('focusout', (e) => {
+  const ein = e.target.closest('.spalte-titel-in');
+  if (!ein || spalteUmbenennen == null || baut) return;
+  const id = spalteUmbenennen;
+  spalteUmbenennen = null;
+  const titel = ein.value.trim().slice(0, 40);
+  const spalten = clone(laSpalten());
+  const s = spalten.find((x) => x.id === id);
+  if (!s || !titel || titel === s.titel) { renderBoard(); return; }
+  s.titel = titel;
+  speichereSpalten(spalten);
+});
+
+function spaltenAktion(id, aktion) {
+  const spalten = clone(laSpalten());
+  const i = spalten.findIndex((s) => s.id === id);
+  if (i < 0) return;
+  if (aktion === 'menue') { spaltenMenue = spaltenMenue === id ? null : id; spalteLoeschen = null; return renderBoard(); }
+  if (aktion === 'umbenennen') { spalteUmbenennen = id; spaltenMenue = null; return renderBoard(); }
+  if (aktion === 'loeschen') { spalteLoeschen = id; return renderBoard(); }
+  if (aktion === 'loeschen-nein') { spalteLoeschen = null; return renderBoard(); }
+  if (aktion === 'links' || aktion === 'rechts') {
+    const j = aktion === 'links' ? i - 1 : i + 1;
+    if (j < 0 || j >= spalten.length) return;
+    [spalten[i], spalten[j]] = [spalten[j], spalten[i]];
+    return speichereSpalten(spalten);
+  }
+  if (aktion === 'loeschen-ja') {
+    if (spalten.length < 2) return;
+    const ziel = spalten[i > 0 ? i - 1 : 1];
+    ziel.ids.push(...spalten[i].ids); // cards are never lost
+    spalten.splice(i, 1);
+    spaltenMenue = null; spalteLoeschen = null;
+    return speichereSpalten(spalten);
+  }
+}
+$('#boardNeueSpalte').addEventListener('click', () => {
+  const spalten = clone(laSpalten());
+  if (spalten.length >= 20) { toast('Höchstens 20 Spalten.', true); return; }
+  const id = 's' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+  spalten.push({ id, titel: 'Neue Spalte', ids: [] });
+  spalteUmbenennen = id;
+  speichereSpalten(spalten);
+});
+
+/** Moves a card to position `index` of column `nach` (index counted without the card itself). */
+function verschiebeKarte(id, nach, index) {
+  const spalten = clone(laSpalten());
+  const von = spalten.find((s) => s.ids.includes(id));
+  const ziel = spalten.find((s) => s.id === nach);
+  if (!von || !ziel) return;
+  const alt = von.ids.indexOf(id);
+  von.ids.splice(alt, 1);
+  const pos = Math.max(0, Math.min(index, ziel.ids.length));
+  if (von === ziel && pos === alt) return; // dropped where it was
+  ziel.ids.splice(pos, 0, id);
+  speichereSpalten(spalten);
+}
+function karteMitTaste(id, taste) {
+  const spalten = laSpalten();
+  const si = spalten.findIndex((s) => s.ids.includes(id));
+  if (si < 0) return;
+  // positions count only cards that are shown, so one key press always moves by one visible place
+  const sichtbar = (s) => s.ids.filter(gespeichert);
+  const pos = sichtbar(spalten[si]).indexOf(id);
+  if (taste === 'ArrowUp' || taste === 'ArrowDown') {
+    const neu = pos + (taste === 'ArrowUp' ? -1 : 1);
+    const liste = sichtbar(spalten[si]);
+    if (neu < 0 || neu >= liste.length) return;
+    const nachbar = liste[neu];
+    const ohne = spalten[si].ids.filter((x) => x !== id);
+    const j = ohne.indexOf(nachbar) + (taste === 'ArrowDown' ? 1 : 0);
+    verschiebeKarte(id, spalten[si].id, j);
+  } else {
+    const sj = si + (taste === 'ArrowLeft' ? -1 : 1);
+    if (sj < 0 || sj >= spalten.length) return;
+    const liste = sichtbar(spalten[sj]);
+    const nachbar = liste[Math.min(pos, liste.length)];
+    verschiebeKarte(id, spalten[sj].id, nachbar ? spalten[sj].ids.indexOf(nachbar) : spalten[sj].ids.length);
+  }
+}
+
+// drag & drop: only the handle starts a drag, so a click on the card can never move it by accident
+let einfuegen = null; // { spalte, index, vor } while hovering
+function linie() {
+  let l = $('#spalten .einfuege-linie');
+  if (!l) { l = document.createElement('div'); l.className = 'einfuege-linie'; }
+  return l;
+}
+function entferneZiehSpuren() {
+  document.querySelectorAll('#spalten .einfuege-linie').forEach((x) => x.remove());
+  document.querySelectorAll('#spalten .zieht, #spalten .drop').forEach((x) => x.classList.remove('zieht', 'drop'));
+}
+$('#spalten').addEventListener('dragstart', (e) => {
+  const griff = e.target.closest && e.target.closest('.griff');
+  if (!griff) { e.preventDefault(); return; }
+  const k = griff.closest('.karte');
+  boardZieht = k.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', boardZieht);
+  e.dataTransfer.setDragImage(k, 24, 24);
+  setTimeout(() => k.classList.add('zieht'), 0);
+});
+$('#spalten').addEventListener('dragover', (e) => {
+  const sp = e.target.closest('.spalte');
+  if (!sp || !boardZieht) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const inhalt = sp.querySelector('.spalte-inhalt');
+  const karten = [...inhalt.querySelectorAll('.karte')].filter((k) => k.dataset.id !== boardZieht);
+  const vor = karten.find((k) => { const r = k.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; }) || null;
+  // index in the stored list (it may hold ids of graphics that are not shown)
+  const ids = laSpalten().find((s) => s.id === sp.dataset.spalte).ids.filter((x) => x !== boardZieht);
+  einfuegen = { spalte: sp.dataset.spalte, index: vor ? ids.indexOf(vor.dataset.id) : ids.length };
+  const l = linie();
+  if (vor) { if (l.nextSibling !== vor || l.parentNode !== inhalt) inhalt.insertBefore(l, vor); }
+  else if (l.parentNode !== inhalt || l.nextSibling) inhalt.appendChild(l);
+  document.querySelectorAll('#spalten .spalte.drop').forEach((x) => x !== sp && x.classList.remove('drop'));
+  sp.classList.add('drop');
+});
+$('#spalten').addEventListener('drop', (e) => {
+  if (!boardZieht || !einfuegen) return;
+  e.preventDefault();
+  const { spalte, index } = einfuegen;
+  const id = boardZieht;
+  boardZieht = null; einfuegen = null;
+  entferneZiehSpuren();
+  verschiebeKarte(id, spalte, index);
+});
+$('#spalten').addEventListener('dragend', () => {
+  boardZieht = null; einfuegen = null;
+  entferneZiehSpuren();
+  if (boardNachZiehen) { boardNachZiehen = false; boardSig = null; }
+  renderBoard();
+});
+new ResizeObserver(() => { if (modus === 'live') { boardSig = null; renderBoard(); } }).observe($('#spalten'));
+
 // ---------- connection ----------
 function renderAlles() {
   if (!server || !entwurf) return;
@@ -631,6 +974,7 @@ function renderAlles() {
   if (!auswahl && entwurf.grafiken.length) auswahl = entwurf.grafiken[0].id;
   renderListe(); renderFormular(); renderVorschau(); renderLive(); renderSpenden(); renderSpeicherStatus(); pruefeKuerzel();
   renderUebersicht();
+  renderBoard();
 }
 
 function verbinden() {
