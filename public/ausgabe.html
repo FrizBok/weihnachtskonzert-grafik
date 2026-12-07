@@ -149,6 +149,7 @@ function zeigeQr(live, g, vollbild, eckeAn) {
     }
   }
   if (!qrEl) return; // no donation link set
+  WK.qrOptionen(qrEl, einst); // transparent: CSS cross-fades tile and light code
   const verdeckt = vollbild || (k.qrPosition === 'unten-links' && !!g);
   qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
   const neben = eckeAn && k.qrPosition === k.position;

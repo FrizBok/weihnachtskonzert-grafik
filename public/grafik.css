@@ -185,9 +185,22 @@
 /* next to the donation corner (505 px wide) with a gap */
 /* next to the donation corner: the horizontal offset is set from its real width in ausgabe.html */
 .sq--unten-links.neben{bottom:110px}
-.sq-kachel{background:var(--ivory);padding:10px 10px 6px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
-.sq-kachel canvas{display:block;width:136px;height:136px;image-rendering:pixelated}
-.sq-text{font-family:var(--font-sans);font-weight:600;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--night-800);text-align:center;margin-top:5px}
+.sq-kachel{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 10px 7px}
+.sq-kachel.ohne-text{padding-bottom:10px}
+/* the ivory tile is its own layer, so "transparent" can fade it out */
+.sq-kasten{position:absolute;inset:0;background:var(--ivory);border-radius:6px;transition:opacity .6s ease;
+  box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
+.sq-code{position:relative;width:136px;height:136px;transition:filter .6s}
+.sq-code canvas{position:absolute;inset:0;width:136px;height:136px;image-rendering:pixelated;transition:opacity .6s ease}
+.sq-code canvas[data-qr-hell]{opacity:0}
+/* short donation link under the code (from the settings) */
+.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:14px;letter-spacing:1px;color:var(--night-800);text-align:center;margin-top:6px;white-space:nowrap;transition:color .6s,text-shadow .6s}
+/* transparent: tile fades out, the code turns light (inverted), text and code get a soft shadow */
+.sq--transparent .sq-kasten{opacity:0}
+.sq--transparent .sq-code canvas[data-qr]{opacity:0}
+.sq--transparent .sq-code canvas[data-qr-hell]{opacity:1}
+.sq--transparent .sq-code{filter:drop-shadow(0 0 6px rgba(7,14,34,.85)) drop-shadow(0 0 14px rgba(7,14,34,.6))}
+.sq--transparent .sq-text{color:var(--ivory);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
 .sq.on{visibility:visible;opacity:1;transform:none;transition:opacity .5s .1s,transform .7s .1s var(--ease-in),left .6s var(--ease-in),right .6s var(--ease-in),top .6s var(--ease-in),visibility 0s}
 .sq.static{transition:none!important}
 

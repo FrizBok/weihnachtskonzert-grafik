@@ -270,6 +270,7 @@ $('#btnQr').addEventListener('click', () => {
 });
 $('#btnSkala').addEventListener('click', () => api('GET', '/api/spendenecke/skala/toggle').catch((e) => toast(e.message, true)));
 $('#btnTransparent').addEventListener('click', () => api('GET', '/api/spendenecke/transparent/toggle').catch((e) => toast(e.message, true)));
+$('#btnQrTransparent').addEventListener('click', () => api('GET', '/api/spendenqr/transparent/toggle').catch((e) => toast(e.message, true)));
 
 function renderLive() {
   const { live, daten } = server;
@@ -288,6 +289,7 @@ function renderLive() {
   const ek = WK.ecke(server.daten.einstellungen);
   $('#btnSkala').classList.toggle('is-on', !!ek.skala);
   $('#btnTransparent').classList.toggle('is-on', !!ek.transparent);
+  $('#btnQrTransparent').classList.toggle('is-on', !!ek.qrTransparent);
   const sel = auswahl && grafik(auswahl);
   $('#btnTake').disabled = !sel;
   $('#btnTake').textContent = sel && istDirty() ? 'Speichern & einblenden' : 'Einblenden';

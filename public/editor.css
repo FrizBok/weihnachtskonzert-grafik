@@ -236,3 +236,4 @@ a.btn{text-decoration:none}
 .cd-info b{color:var(--gold-hi);font-size:18px}
 .cd-dirty{color:var(--gold-hi)!important;margin:-2px 0 8px}
 .cd-dirty[hidden]{display:none}
+.ecke-optionen .ecke-label{flex:1;font-size:12px;letter-spacing:1px;color:var(--fg-dim)}
