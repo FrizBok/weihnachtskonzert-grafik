@@ -4,13 +4,15 @@ Fertige Dateien im Ordner `obs/` (1920×1080, 60 fps, VP9 mit Transparenz, ohne 
 
 | Datei | Länge | Inhalt |
 |---|---|---|
-| `obs/intro-kurz.webm` | 12 s | Nachthimmel, Goldstern, „THOMMYS Weihnachtskonzert“, Benefiz-Gala, Datum und Ort |
+| `obs/intro-kurz.webm` | 12 s | Nachtblau mit goldenen Lichtpunkten (Bokeh), „THOMMYS Weihnachtskonzert“, Benefiz-Gala, Datum und Ort |
 | `obs/intro-lang.webm` | 20 s | gleicher Ablauf, ruhiger, Schriftzug steht länger |
 | `obs/intro-plakat.webm` | 12 s | wie kurz, Hintergrund ist das unscharfe Plakat |
 
-Ablauf: Aufblenden aus Schwarz → Stern erscheint und wandert nach oben → Goldlinien und „THOMMYS“ →
-„Weihnachtskonzert“ wird von links nach rechts geschrieben → Benefiz-Gala, Datum, Ort → Lichtreflex über
-den Schriftzug → am Ende fährt die Goldkante wie beim Stinger durchs Bild und **gibt den Hintergrund frei**
+Stil wie das Intro vom Vorjahr: goldene Lichtpunkte in Unschärfe, die langsam nach oben treiben, großes
+„THOMMYS“ in Gold, „Weihnachtskonzert“ in weißer Schreibschrift darüber, „BENEFIZ-GALA“ gesperrt in Gold.
+
+Ablauf: Aufblenden aus Schwarz → „THOMMYS“ leuchtet auf → „Weihnachtskonzert“ wird von links nach rechts
+geschrieben → Benefiz-Gala, Goldlinie, Datum und Ort → Lichtreflex über den Schriftzug → am Ende fährt die Goldkante wie beim Stinger durchs Bild und **gibt den Hintergrund frei**
 (das letzte Bild ist komplett durchsichtig).
 
 ## In OBS einrichten

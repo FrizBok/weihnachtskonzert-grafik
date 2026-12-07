@@ -30,16 +30,16 @@ const TEXT = {
 };
 
 // ---- Zeitplan (ms) je Variante ----
-//   AUF: Bild blendet aus Schwarz auf · STERN: großer Stern erscheint und wandert nach oben
-//   LINIEN / OBEN / SCRIPT / Z1 / Z2: Einblenden [Start, Ende] · GLANZ: Lichtreflex über den Schriftzug
+//   AUF: Bild blendet aus Schwarz auf (Lichtpunkte sind von Anfang an da)
+//   OBEN / SCRIPT / Z1 / LINIE / Z2: Einblenden [Start, Ende] · GLANZ: Lichtreflex über „THOMMYS“
 //   RAUS: Goldkante fährt durchs Bild und gibt den Hintergrund frei · DAUER: Gesamtlänge
 const VARIANTEN = {
-  kurz:   {DAUER: 12000, AUF: [0, 1200], STERN: [500, 2600],  LINIEN: [2300, 3600], OBEN: [2600, 4000],
-           SCRIPT: [3600, 5400], Z1: [5600, 6600], Z2: [6200, 7300],  GLANZ: [7600, 8800],   RAUS: [10400, 12000], PLAKAT: false},
-  lang:   {DAUER: 20000, AUF: [0, 2200], STERN: [1200, 5000], LINIEN: [4400, 6400], OBEN: [5000, 7200],
-           SCRIPT: [6800, 9600], Z1: [10000, 11600], Z2: [11000, 12800], GLANZ: [14000, 15600], RAUS: [18000, 20000], PLAKAT: false},
-  plakat: {DAUER: 12000, AUF: [0, 1200], STERN: [500, 2600],  LINIEN: [2300, 3600], OBEN: [2600, 4000],
-           SCRIPT: [3600, 5400], Z1: [5600, 6600], Z2: [6200, 7300],  GLANZ: [7600, 8800],   RAUS: [10400, 12000], PLAKAT: true},
+  kurz:   {DAUER: 12000, AUF: [0, 1500], OBEN: [1200, 3000], SCRIPT: [2600, 4600], Z1: [4300, 5500], LINIE: [5000, 6400],
+           Z2: [5600, 6800], GLANZ: [7400, 8800], RAUS: [10400, 12000], PLAKAT: false},
+  lang:   {DAUER: 20000, AUF: [0, 2500], OBEN: [2400, 5000], SCRIPT: [4600, 7600], Z1: [7400, 9200], LINIE: [8600, 10600],
+           Z2: [9600, 11400], GLANZ: [13500, 15500], RAUS: [18000, 20000], PLAKAT: false},
+  plakat: {DAUER: 12000, AUF: [0, 1500], OBEN: [1200, 3000], SCRIPT: [2600, 4600], Z1: [4300, 5500], LINIE: [5000, 6400],
+           Z2: [5600, 6800], GLANZ: [7400, 8800], RAUS: [10400, 12000], PLAKAT: true},
 };
 const VARIANTE = new URLSearchParams(location.search).get('v') || 'kurz';
 const V = VARIANTEN[VARIANTE];
@@ -71,11 +71,42 @@ const easeInOut = bezier(.45, 0, .25, 1);
 let seed = 13122026;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// Hintergrundsterne (funkeln leise) und aufsteigende Goldpunkte
-const himmel = [];
-for (let i = 0; i < 150; i++) himmel.push({x: rnd() * W, y: rnd() * H * .9, r: .6 + rnd() * 1.6, f: .4 + rnd() * 1.2, p: rnd() * 6.28, t0: rnd()});
-const punkte = [];
-for (let i = 0; i < 60; i++) punkte.push({x: rnd() * W, y: H * .35 + rnd() * H * .75, r: 1.5 + rnd() * 2.5, steig: 90 + rnd() * 200, dauer: 5000 + rnd() * 4000, phase: rnd()});
+// Goldene Lichtpunkte (Bokeh wie im Intro vom letzten Jahr): große unscharfe Scheiben, mittlere und
+// kleine funkelnde Punkte. Je größer, desto langsamer (Tiefe). Alles driftet langsam nach oben.
+function bokehBild(weich) {
+  const cv = Object.assign(document.createElement('canvas'), {width: 256, height: 256}), c = cv.getContext('2d');
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(246,206,128,1)'); g.addColorStop(weich ? .35 : .6, 'rgba(232,180,86,.85)');
+  g.addColorStop(weich ? .75 : .9, 'rgba(214,160,66,.6)'); g.addColorStop(1, 'rgba(201,151,63,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 256, 256); return cv;
+}
+const BOKEH = bokehBild(false), GLUT = bokehBild(true);
+const lichter = [];
+for (let i = 0; i < 40; i++) lichter.push({art: 'gross', x: rnd() * W, y: rnd() * H, r: 45 + rnd() * 120, a: .06 + rnd() * .2,
+  vx: (rnd() - .5) * 12, vy: 6 + rnd() * 14, p: rnd() * 6.28, f: .3 + rnd() * .5});
+for (let i = 0; i < 40; i++) lichter.push({art: 'mittel', x: rnd() * W, y: rnd() * H, r: 8 + rnd() * 18, a: .25 + rnd() * .35,
+  vx: (rnd() - .5) * 18, vy: 18 + rnd() * 26, p: rnd() * 6.28, f: .5 + rnd() * .8});
+for (let i = 0; i < 190; i++) lichter.push({art: 'klein', x: rnd() * W, y: rnd() * H, r: 1 + rnd() * 2.6, a: .5 + rnd() * .5,
+  vx: (rnd() - .5) * 24, vy: 26 + rnd() * 44, p: rnd() * 6.28, f: .8 + rnd() * 2.2});
+
+function lichtpunkte(ctx, t) {
+  const s = t / 1000;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const l of lichter) {
+    const rand = l.r * 2 + 20;
+    const x = ((l.x + l.vx * s) % (W + 2 * rand) + W + 2 * rand) % (W + 2 * rand) - rand;
+    const y = ((l.y - l.vy * s) % (H + 2 * rand) + H + 2 * rand) % (H + 2 * rand) - rand;
+    const funkeln = l.art === 'klein' ? .35 + .65 * Math.pow(.5 + .5 * Math.sin(s * l.f * 3 + l.p), 2) : .75 + .25 * Math.sin(s * l.f + l.p);
+    ctx.globalAlpha = l.a * funkeln;
+    if (l.art === 'klein') {
+      ctx.drawImage(GLUT, x - l.r * 4, y - l.r * 4, l.r * 8, l.r * 8);
+      ctx.fillStyle = C.gold100; ctx.beginPath(); ctx.arc(x, y, l.r * .7, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.drawImage(l.art === 'gross' ? BOKEH : GLUT, x - l.r, y - l.r, l.r * 2, l.r * 2);
+    }
+  }
+  ctx.restore();
+}
 
 // Plakat als unscharfer Hintergrund (wie Vollbild-Hintergrund „plakat“)
 const plakat = new Image();
@@ -98,23 +129,9 @@ function hintergrund(ctx, t) {
     g = ctx.createRadialGradient(W / 2, H * 1.1, 0, W / 2, H * 1.1, W * .6);
     g.addColorStop(0, 'rgba(201,151,63,.18)'); g.addColorStop(1, 'rgba(201,151,63,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    for (const s of himmel) {
-      const a = clamp((t / 1000 - s.t0 * 1.5) / 1.2) * (.35 + .35 * Math.sin(t / 1000 * s.f * 2 + s.p));
-      if (a <= 0) continue;
-      ctx.globalAlpha = a; ctx.fillStyle = C.ivory;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
     ctx.globalAlpha = 1;
   }
-  // Goldpunkte steigen langsam auf
-  ctx.save(); ctx.fillStyle = C.gold200; ctx.shadowColor = C.gold400; ctx.shadowBlur = 8;
-  for (const p of punkte) {
-    const f = (p.phase + t / p.dauer) % 1;
-    const a = f < .2 ? f / .2 : 1 - (f - .2) / .8;
-    ctx.globalAlpha = .6 * a;
-    ctx.beginPath(); ctx.arc(p.x + Math.sin(f * 6 + p.phase * 9) * 12, p.y - f * p.steig, p.r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+  lichtpunkte(ctx, t);
 }
 
 function stern(ctx, x, y, groesse, a, dreh) {
@@ -155,105 +172,103 @@ function aufdecken(ctx, p, x0, x1, zeichnen) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(hilfCv, 0, 0); ctx.restore();
 }
 
-const Y = {stern: 250, oben: 450, script: 640, linieO: 320, linieU: 715, z1: 790, z2: 846};
+const Y = {oben: 478, script: 618, z1: 712, linie: 758, z2: 812};
 
 function szene(ctx, t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   hintergrund(ctx, t);
 
-  // ganz langsamer Zoom auf den Inhalt
-  const zoom = 1 + .035 * easeInOut(t / DAUER);
+  // ganz langsamer Zoom auf den Schriftzug
+  const zoom = 1 + .04 * easeInOut(t / DAUER);
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
 
-  // ---- großer Stern: erscheint in der Mitte, wandert nach oben über den Schriftzug ----
-  const ps = prog(t, V.STERN);
-  if (ps > 0) {
-    const auf = easeOut(clamp(ps / .45));
-    const weg = easeInOut(clamp((ps - .45) / .55));
-    const y = lerp(H / 2, Y.stern, weg), gr = lerp(320, 92, weg) * (.25 + .75 * auf);
-    const puls = 1 + .06 * Math.sin(t / 420);
-    // Lichthof
-    ctx.save(); ctx.globalAlpha = auf * lerp(.6, .35, weg);
-    const glow = ctx.createRadialGradient(W / 2, y, 0, W / 2, y, lerp(520, 260, weg));
-    glow.addColorStop(0, 'rgba(240,208,132,.55)'); glow.addColorStop(1, 'rgba(240,208,132,0)');
-    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); ctx.restore();
-    stern(ctx, W / 2, y, gr * puls, auf, lerp(-45, 0, auf));
-    stern(ctx, W / 2, y, gr * .55 * puls, auf * .7, 45);
+  // warmer Lichthof hinter dem Schriftzug
+  const ph = easeInOut(prog(t, V.OBEN));
+  if (ph > 0) {
+    const glow = ctx.createRadialGradient(W / 2, 540, 0, W / 2, 540, 760);
+    glow.addColorStop(0, `rgba(240,208,132,${.13 * ph})`); glow.addColorStop(1, 'rgba(240,208,132,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
   }
 
-  // ---- feine Goldlinien (wie .fs-rule) ----
-  const pl = easeWipe(prog(t, V.LINIEN));
-  if (pl > 0) {
-    for (const yy of [Y.linieO, Y.linieU]) {
-      const breite = 700 * pl;
-      const lg = ctx.createLinearGradient(W / 2 - breite, 0, W / 2 + breite, 0);
-      lg.addColorStop(0, 'rgba(201,151,63,0)'); lg.addColorStop(.5, C.gold200); lg.addColorStop(1, 'rgba(201,151,63,0)');
-      ctx.globalAlpha = .85; ctx.fillStyle = lg; ctx.fillRect(W / 2 - breite, yy, breite * 2, 1.5);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // ---- THOMMYS: Buchstaben rücken zusammen, Gold mit Glanz ----
+  // ---- THOMMYS: groß in Gold, leuchtet auf, Buchstaben rücken zusammen ----
   const po = easeOut(prog(t, V.OBEN));
   if (po > 0) {
     const glanz = prog(t, V.GLANZ);
     aufdecken(ctx, 1, 0, W, c => {
       c.save(); c.globalAlpha = po; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-      c.font = '700 150px Cinzel';
-      const sp = lerp(70, 34, po); c.letterSpacing = sp + 'px';
-      const gg = c.createLinearGradient(0, Y.oben - 120, 0, Y.oben + 10);
-      gg.addColorStop(0, C.gold100); gg.addColorStop(.38, C.gold300); gg.addColorStop(.62, C.gold500); gg.addColorStop(1, C.gold300);
-      c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowOffsetY = 4; c.shadowBlur = 8;
-      c.fillStyle = gg; c.fillText(TEXT.oben, W / 2 + sp / 2, Y.oben + lerp(18, 0, po));
-      // Glanz: heller Streifen läuft schräg über die Buchstaben
+      c.font = '700 210px Cinzel';
+      const sp = lerp(40, 8, po); c.letterSpacing = sp + 'px';
+      const y = Y.oben + lerp(24, 0, po);
+      const gg = c.createLinearGradient(0, y - 165, 0, y + 6);
+      gg.addColorStop(0, C.gold100); gg.addColorStop(.35, C.gold300); gg.addColorStop(.65, C.gold400); gg.addColorStop(1, C.gold300);
+      c.shadowColor = 'rgba(240,208,132,.55)'; c.shadowBlur = 38;
+      c.fillStyle = gg; c.fillText(TEXT.oben, W / 2 + sp / 2, y);
+      c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 6; c.shadowOffsetY = 3;
+      c.fillText(TEXT.oben, W / 2 + sp / 2, y);
+      // Glanz: heller Streifen läuft über die Buchstaben
       if (glanz > 0 && glanz < 1) {
         c.shadowColor = 'transparent'; c.globalCompositeOperation = 'source-atop';
-        const gx = lerp(W / 2 - 700, W / 2 + 700, easeInOut(glanz));
-        const band = c.createLinearGradient(gx - 120, 0, gx + 120, 0);
+        const gx = lerp(W / 2 - 800, W / 2 + 800, easeInOut(glanz));
+        const band = c.createLinearGradient(gx - 140, 0, gx + 140, 0);
         band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,252,235,.85)'); band.addColorStop(1, 'rgba(255,255,255,0)');
-        c.fillStyle = band; c.fillRect(0, Y.oben - 160, W, 200);
+        c.fillStyle = band; c.fillRect(0, y - 220, W, 260);
       }
       c.restore();
     });
   }
 
-  // ---- Schreibschrift: wird von links nach rechts „geschrieben“ ----
+  // ---- Schreibschrift in Weiß, überlappt „THOMMYS“ leicht, wird von links nach rechts geschrieben ----
   const psc = prog(t, V.SCRIPT);
   if (psc > 0) {
-    aufdecken(ctx, easeInOut(psc), W / 2 - 640, W / 2 + 700, c => {
+    aufdecken(ctx, easeInOut(psc), W / 2 - 620, W / 2 + 680, c => {
       c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-      c.font = '400 200px "Great Vibes"';
-      c.shadowColor = 'rgba(240,208,132,.4)'; c.shadowBlur = 30;
-      c.fillStyle = C.ivory; c.fillText(TEXT.script, W / 2, Y.script);
-      c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+      c.font = '400 180px "Great Vibes"';
+      c.shadowColor = 'rgba(7,14,34,.85)'; c.shadowBlur = 18;
+      c.fillStyle = '#ffffff'; c.fillText(TEXT.script, W / 2, Y.script);
+      c.shadowColor = 'rgba(255,248,230,.35)'; c.shadowBlur = 22;
       c.fillText(TEXT.script, W / 2, Y.script);
       c.restore();
     });
-    // kleiner Funkelstern an der „Schreibspitze“
     const tip = Math.sin(psc * Math.PI);
-    stern(ctx, lerp(W / 2 - 600, W / 2 + 640, easeInOut(psc)), Y.script - 60 + Math.sin(psc * 9) * 30, 34, tip * .9, psc * 120);
+    stern(ctx, lerp(W / 2 - 580, W / 2 + 620, easeInOut(psc)), Y.script - 50 + Math.sin(psc * 9) * 28, 34, tip * .9, psc * 120);
   }
 
-  // ---- Unterzeilen ----
-  for (const [phase, y, font, sp, farbe, txt] of [
-    [V.Z1, Y.z1, '600 34px Montserrat', 18, C.gold300, TEXT.zeile1],
-    [V.Z2, Y.z2, '500 26px Montserrat', 7, C.ivory, TEXT.zeile2]]) {
-    const p = easeOut(prog(t, phase));
-    if (p <= 0) continue;
-    ctx.save(); ctx.globalAlpha = p * (farbe === C.ivory ? .88 : 1);
-    ctx.textAlign = 'center'; ctx.font = font; ctx.letterSpacing = sp + 'px';
-    ctx.fillStyle = farbe; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    ctx.fillText(txt, W / 2 + sp / 2, y + lerp(16, 0, p));
+  // ---- BENEFIZ-GALA: gesperrt in Gold, Buchstaben laufen auseinander ----
+  const p1 = easeOut(prog(t, V.Z1));
+  if (p1 > 0) {
+    ctx.save(); ctx.globalAlpha = p1; ctx.textAlign = 'center';
+    ctx.font = '600 62px Montserrat'; const sp = lerp(10, 30, p1); ctx.letterSpacing = sp + 'px';
+    const gg = ctx.createLinearGradient(0, Y.z1 - 50, 0, Y.z1);
+    gg.addColorStop(0, C.gold200); gg.addColorStop(1, C.gold400);
+    ctx.fillStyle = gg; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    ctx.fillText(TEXT.zeile1, W / 2 + sp / 2, Y.z1);
     ctx.restore();
   }
 
-  // zwei kleine Sterne am Schriftzug (wie auf den Vollbildern)
+  // ---- feine Goldlinie (wie .fs-rule) und Datum/Ort ----
+  const pl = easeWipe(prog(t, V.LINIE));
+  if (pl > 0) {
+    const breite = 420 * pl;
+    const lg = ctx.createLinearGradient(W / 2 - breite, 0, W / 2 + breite, 0);
+    lg.addColorStop(0, 'rgba(201,151,63,0)'); lg.addColorStop(.5, C.gold200); lg.addColorStop(1, 'rgba(201,151,63,0)');
+    ctx.globalAlpha = .85; ctx.fillStyle = lg; ctx.fillRect(W / 2 - breite, Y.linie, breite * 2, 1.5); ctx.globalAlpha = 1;
+  }
+  const p2 = easeOut(prog(t, V.Z2));
+  if (p2 > 0) {
+    ctx.save(); ctx.globalAlpha = p2 * .9; ctx.textAlign = 'center';
+    ctx.font = '500 26px Montserrat'; ctx.letterSpacing = '7px';
+    ctx.fillStyle = C.ivory; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillText(TEXT.zeile2, W / 2 + 3.5, Y.z2 + lerp(14, 0, p2));
+    ctx.restore();
+  }
+
+  // kleine Funkelsterne am Schriftzug (wie auf den Vollbildern)
   const pz = prog(t, [V.SCRIPT[1], V.RAUS[0]]);
   if (pz > 0) {
-    stern(ctx, W / 2 + 560, Y.oben - 110, 30, Math.sin(clamp(pz * 1.6) * Math.PI) * .9, 45 * pz);
-    stern(ctx, W / 2 - 610, Y.script + 20, 24, Math.sin(clamp(pz * 1.6 - .35) * Math.PI) * .9, 30);
-    stern(ctx, W / 2 + 470, Y.script + 60, 20, Math.sin(clamp(pz * 1.6 - .6) * Math.PI) * .8, 10);
+    stern(ctx, W / 2 + 600, Y.oben - 150, 32, Math.sin(clamp(pz * 1.6) * Math.PI) * .9, 45 * pz);
+    stern(ctx, W / 2 - 640, Y.script + 10, 24, Math.sin(clamp(pz * 1.6 - .35) * Math.PI) * .9, 30);
+    stern(ctx, W / 2 + 520, Y.z1 + 10, 20, Math.sin(clamp(pz * 1.6 - .6) * Math.PI) * .8, 10);
   }
   ctx.restore();
 
@@ -314,8 +329,8 @@ function zeichne(t) {
 window.zeichne = zeichne;
 window.STINGER = {DAUER, VARIANTE};
 window.bereit = Promise.all([
-  document.fonts.load('700 150px Cinzel'), document.fonts.load('400 200px "Great Vibes"'),
-  document.fonts.load('500 26px Montserrat'), document.fonts.load('600 34px Montserrat'), plakatGeladen]);
+  document.fonts.load('700 210px Cinzel'), document.fonts.load('400 180px "Great Vibes"'),
+  document.fonts.load('500 26px Montserrat'), document.fonts.load('600 62px Montserrat'), plakatGeladen]);
 
 const q = new URLSearchParams(location.search);
 if (!navigator.webdriver) {
