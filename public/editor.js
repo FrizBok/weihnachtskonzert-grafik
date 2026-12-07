@@ -262,6 +262,7 @@ const ausblenden = () => api('POST', '/api/live', { aktiv: null }).catch((e) => 
 $('#btnTake').addEventListener('click', einblenden);
 $('#btnOff').addEventListener('click', ausblenden);
 $('#btnBug').addEventListener('click', () => api('POST', '/api/live', { bug: !server.live.bug }).catch((e) => toast(e.message, true)));
+$('#btnEcke').addEventListener('click', () => api('POST', '/api/live', { spendenEcke: !server.live.spendenEcke }).catch((e) => toast(e.message, true)));
 
 function renderLive() {
   const { live, daten } = server;
@@ -270,6 +271,8 @@ function renderLive() {
   $('#monTag').textContent = g ? 'AUF SENDUNG' : 'PROGRAMM';
   $('#btnBug').classList.toggle('is-on', !!live.bug);
   $('#btnBug').textContent = live.bug ? 'Logo-Ecke an' : 'Logo-Ecke aus';
+  $('#btnEcke').classList.toggle('is-on', !!live.spendenEcke);
+  $('#btnEcke').textContent = live.spendenEcke ? 'Spendenstand-Ecke an' : 'Spendenstand-Ecke aus';
   const sel = auswahl && grafik(auswahl);
   $('#btnTake').disabled = !sel;
   $('#btnTake').textContent = sel && istDirty() ? 'Speichern & einblenden' : 'Einblenden';

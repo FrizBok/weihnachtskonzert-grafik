@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { standardDaten, FUSSZEILE } = require('./lib/standard');
+const { standardDaten, FUSSZEILE, SPENDEN_ECKE } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
 
@@ -43,11 +43,20 @@ function normalisiere(d) {
   companion.kuerzelVergeben(d.grafiken);
   if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
+  d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(d.einstellungen.spendenEcke || {}) });
   return d;
 }
 
+const ECKEN = ['oben-links', 'oben-rechts', 'unten-rechts', 'unten-links'];
+function pruefeEcke(e) {
+  if (!ECKEN.includes(e.position)) e.position = SPENDEN_ECKE.position;
+  if (typeof e.titel !== 'string') e.titel = SPENDEN_ECKE.titel;
+  e.skala = e.skala !== false;
+  return e;
+}
+
 let daten = normalisiere(ladeDaten());
-const live = { aktiv: null, seit: null, bug: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
+const live = { aktiv: null, seit: null, bug: false, spendenEcke: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
 let holdTimer = null;
 
 // ---------- server-sent events ----------
@@ -228,6 +237,7 @@ async function route(req, res) {
     }
     if (b.companion && typeof b.companion === 'object') e.companion = { ...e.companion, ...b.companion };
     if (typeof b.fusszeile === 'string') e.fusszeile = b.fusszeile;
+    if (b.spendenEcke && typeof b.spendenEcke === 'object') e.spendenEcke = { ...e.spendenEcke, ...b.spendenEcke };
     normalisiere(daten);
     speichereDaten();
     if (JSON.stringify(e.spenden.quelle) !== quelleAlt) planeAbfrage();
@@ -261,6 +271,7 @@ async function route(req, res) {
   if (p === '/api/live' && m === 'POST') {
     const b = await body(req);
     if ('bug' in b) live.bug = !!b.bug;
+    if ('spendenEcke' in b) live.spendenEcke = !!b.spendenEcke;
     if ('aktiv' in b) {
       const g = b.aktiv ? finde(b.aktiv) : null;
       if (b.aktiv && !g) return json(res, 404, { fehler: 'Grafik nicht gefunden.' });
@@ -280,6 +291,12 @@ async function route(req, res) {
     live.bug = r[2] === 'toggle' ? !live.bug : r[2] === 'an' || r[2] === 'on';
     sendeZustand();
     return json(res, 200, { ok: true, bug: live.bug });
+  }
+  // Donation corner: total with progress bar towards the goal, in a corner of the output
+  if ((r = p.match(/^\/api\/(spendenecke|donations)\/(an|aus|on|off|toggle)$/))) {
+    live.spendenEcke = r[2] === 'toggle' ? !live.spendenEcke : r[2] === 'an' || r[2] === 'on';
+    sendeZustand();
+    return json(res, 200, { ok: true, spendenEcke: live.spendenEcke });
   }
 
   // Donation total: GET ?betrag=… or POST {betrag} or POST {plus: 50}

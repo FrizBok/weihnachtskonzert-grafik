@@ -22,7 +22,7 @@ Soll Companion oder ein zweiter Rechner im Netzwerk die Grafiken steuern, starte
 2. URL: `http://localhost:8080/ausgabe.html`, Breite **1920**, Höhe **1080**
 3. „Quelle herunterfahren, wenn nicht sichtbar“ **aus** lassen
 
-Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decken alles ab. Die Logo-Ecke blendet sich hinter Vollbildern automatisch aus.
+Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decken alles ab. Die Logo-Ecke und die Spendenstand-Ecke (Betrag mit Skala bis zum Ziel) blenden sich hinter Vollbildern automatisch aus.
 
 ## Editor
 
@@ -30,7 +30,7 @@ Die Ausgabe ist transparent. Bauchbinden liegen über dem Bild, Vollbilder decke
 |---|---|
 | Links | Alle Grafiken. Die Nummer ist die Adresse für Stream Deck. Mit „+ Neu“ legst du eine Grafik an. |
 | Mitte | Vorschau (mit Plakat, transparent oder schwarz, Safe-Area, Animation) und Formular: **Speichern**, **Duplizieren**, ↑↓, Verwerfen, Löschen |
-| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Logo-Ecke, Spendenstand und Zusatzbetrag |
+| Rechts | Programm-Monitor, **Einblenden** / **Ausblenden**, Logo-Ecke, Spendenstand-Ecke, Spendenstand und Zusatzbetrag |
 
 - Änderungen gehen erst mit **Speichern** (Strg+S) in die Sendung. „Einblenden“ speichert offene Änderungen vorher automatisch.
 - Wird eine Grafik bearbeitet, während sie läuft, ändert sich der Text in der Sendung ohne neue Animation.
@@ -69,7 +69,7 @@ Vollbild: QR-Code · Spendenstand (mit Ziel-Balken) · QR + Stand · Pausentafel
 
 | Thema | Datei |
 |---|---|
-| Spendenstand: manuell, PayPal, betterplace, eigene Quelle, von außen setzen | [docs/spendenstand.md](docs/spendenstand.md) |
+| Spendenstand: manuell, PayPal, betterplace, eigene Quelle, von außen setzen, Spendenstand-Ecke | [docs/spendenstand.md](docs/spendenstand.md) |
 | Stream Deck: eigenes Companion-Modul, Generic HTTP, Steuerung über das Netzwerk | [docs/stream-deck.md](docs/stream-deck.md) |
 | Technik: Node.js-Download, Tests, Dateien im Projekt | [docs/technik.md](docs/technik.md) |
 | OBS-Stinger (Szenenübergang mit Transparenz) einbinden und neu rendern | [docs/obs-stinger.md](docs/obs-stinger.md) |

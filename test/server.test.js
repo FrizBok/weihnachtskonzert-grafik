@@ -87,6 +87,25 @@ test('show by number, toggle, hide, logo', async () => {
   assert.strictEqual((await fetch(base + '/api/zeigen/999')).status, 404);
 });
 
+test('donation corner: toggle, settings with defaults and validation', async () => {
+  assert.strictEqual((await get('/api/daten')).live.spendenEcke, false);
+  assert.strictEqual((await get('/api/spendenecke/toggle')).spendenEcke, true);
+  assert.strictEqual((await get('/api/daten')).live.spendenEcke, true);
+  assert.strictEqual((await get('/api/spendenecke/aus')).spendenEcke, false);
+  await send('POST', '/api/live', { spendenEcke: true });
+  assert.strictEqual((await get('/api/daten')).live.spendenEcke, true);
+  await get('/api/spendenecke/aus');
+
+  let e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
+  assert.deepStrictEqual(e, { position: 'oben-links', titel: 'Bisher gespendet', skala: true });
+  await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'unten-rechts', titel: 'Spenden', skala: false } });
+  e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
+  assert.deepStrictEqual(e, { position: 'unten-rechts', titel: 'Spenden', skala: false });
+  await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'mitte' } });
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.spendenEcke.position, 'oben-links');
+  await send('PUT', '/api/einstellungen', { spendenEcke: { titel: 'Bisher gespendet', skala: true } });
+});
+
 test('standzeit hides automatically', async () => {
   const { daten } = await get('/api/daten');
   daten.grafiken[0].standzeit = 0.2;

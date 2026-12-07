@@ -28,6 +28,7 @@ const stage = document.getElementById('stage');
 const bug = document.getElementById('bug');
 let aktuell = null;          // { id, el, sig }
 let einst = null;
+let eckeEl = null, eckeSig = null;   // donation corner (Spendenstand mit Skala)
 
 const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile]);
 
@@ -77,6 +78,40 @@ function anwenden({ daten, live }) {
   // Logo-Ecke hides automatically behind fullscreen boards
   const vollbild = g && WK.TYPEN[g.typ]?.gruppe === 'vollbild';
   bug.classList.toggle('on', !!live.bug && !vollbild);
+  zeigeEcke(live, g, vollbild, altEinst);
+}
+
+// Donation corner: hides behind fullscreen boards (they show the total themselves) and, in the
+// bottom left corner, while a lower third is on air there.
+function zeigeEcke(live, g, vollbild, altEinst) {
+  const k = WK.ecke(einst);
+  const sig = WK.eckeSignatur(einst);
+  if (!eckeEl || eckeSig !== sig) {
+    const war = eckeEl && eckeEl.classList.contains('on');
+    eckeEl?.remove();
+    eckeEl = WK.spendenEcke(einst);
+    eckeEl.classList.add('static');
+    stage.insertBefore(eckeEl, bug);
+    WK.fertigstellen(eckeEl, einst, 0);
+    WK.markiereWerte(eckeEl, einst);
+    if (war) eckeEl.classList.add('on');
+    eckeSig = sig;
+    eckeEl.offsetWidth; // apply the start state before transitions are switched back on
+    eckeEl.classList.remove('static');
+  } else if (altEinst) {
+    WK.aktualisiereStand(eckeEl, einst, eckeEl.classList.contains('on'));
+  }
+  const verdeckt = vollbild || (k.position === 'unten-links' && !!g);
+  const an = !!live.spendenEcke && !verdeckt;
+  if (an && !eckeEl.classList.contains('on')) {
+    // shown again: start from the current total, the bar fills from empty
+    WK.markiereWerte(eckeEl, einst);
+    WK.aktualisiereStand(eckeEl, einst, false);
+    eckeEl.querySelectorAll('[data-fill]').forEach((f) => { f.style.transition = 'none'; f.style.width = '0'; f.offsetWidth; f.style.transition = ''; });
+    setTimeout(() => WK.fertigstellen(eckeEl, einst, 0), 700);
+  }
+  eckeEl.classList.toggle('on', an);
+  eckeEl.classList.toggle('unter-logo', bug.classList.contains('on'));
 }
 
 const offline = document.getElementById('offline');

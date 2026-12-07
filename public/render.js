@@ -151,6 +151,35 @@
     return el;
   }
 
+  // ----- donation corner (Spendenstand mit Skala), switched on/off independently of the graphics -----
+  const ECKE_STANDARD = { position: 'oben-links', titel: 'Bisher gespendet', skala: true };
+  const ecke = (e) => Object.assign({}, ECKE_STANDARD, (e && e.spendenEcke) || {});
+  /** 25000 → "25.000" (scale marks; the amount above carries the € sign) */
+  const zahl = (n) => fmt.format(Math.round(n));
+
+  /** Everything that changes the corner's layout (not the amount, which updates in place). */
+  function eckeSignatur(e) {
+    const k = ecke(e);
+    return JSON.stringify([k.position, k.titel, k.skala, stand(e).ziel]);
+  }
+
+  function spendenEcke(e) {
+    const k = ecke(e), s = stand(e), el = document.createElement('div');
+    const rechts = /rechts$/.test(k.position);
+    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}`;
+    const skala = k.skala && s.ziel > 0;
+    // ticks every 25 %; labels are thinned out for long numbers so they never overlap the goal
+    const laenge = zahl(s.ziel).length;
+    const stufen = laenge <= 5 ? [0, 25, 50, 75, 100] : laenge <= 7 ? [0, 25, 50, 100] : [0, 50, 100];
+    const marken = stufen.map((p) => `<span class="se-marke${p === 0 ? ' erste' : p === 100 ? ' letzte' : ''}" style="left:${p}%">${zahl((s.ziel * p) / 100)}</span>`).join('');
+    el.innerHTML = `<div class="se-bar"></div><div class="se-panel"><span class="se-line"></span>
+      <div class="se-kopf"><span class="se-titel">${esc(k.titel)}</span>${skala ? '<span class="se-prozent" data-prozent>' + Math.floor(s.prozent) + ' %</span>' : ''}</div>
+      <div class="se-betrag goldtext" data-betrag>${euro(s.gesamt)}</div>
+      ${skala ? `<div class="se-skala"><div class="se-track"><div class="se-fill" data-fill></div>${[25, 50, 75].map((p) => `<i style="left:${p}%"></i>`).join('')}</div><div class="se-marken">${marken}</div></div>` : ''}
+    </div>`;
+    return el;
+  }
+
   /** After the element is in the DOM: draw QR codes and set progress bar width. */
   function fertigstellen(el, e, fuellVerzoegerung) {
     el.querySelectorAll('canvas[data-qr]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10); } catch (err) { console.error('QR', err); } });
@@ -190,5 +219,5 @@
     el.querySelectorAll('[data-betrag]').forEach((n) => { n.dataset.wert = s.gesamt; });
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke };
 })(window);

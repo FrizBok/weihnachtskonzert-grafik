@@ -13,7 +13,7 @@ Steuert den Grafik-Editor von Thommys Weihnachtskonzert (Bauchbinden und Vollbil
 Unter **Presets** stehen immer die aktuellen Grafiken aus dem Editor:
 
 - **Bauchbinden** und **Vollbild-Grafiken**: eine Taste pro Grafik. Drücken blendet ein, nochmal drücken blendet aus. Solange die Grafik live ist, ist die Taste rot.
-- **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), Anzeige „was ist live?“ und Spendenstand.
+- **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), SPENDEN ECKE (Spendenstand mit Skala in einer Ecke), Anzeige „was ist live?“ und Spendenstand.
 
 Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon belegt sind, ändert sich der Name von selbst mit.
 
@@ -22,13 +22,15 @@ Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon bele
 - **Grafik einblenden / umschalten**: Grafik wählen, Verhalten „Umschalten“ oder „Nur einblenden“
 - **Alles ausblenden**
 - **Logo-Ecke**: Umschalten, Einblenden oder Ausblenden
+- **Spendenstand-Ecke**: Umschalten, Einblenden oder Ausblenden. Welche Ecke, steht in den Einstellungen des Grafik-Servers.
 
 ### Feedbacks
 
 - **Grafik ist live**: für eine bestimmte Grafik
 - **Irgendeine Grafik ist live**: optional nur Bauchbinden oder nur Vollbilder
 - **Logo-Ecke ist an**
+- **Spendenstand-Ecke ist an**
 
 ### Variablen
 
-`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.
+`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenecke`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.

@@ -101,6 +101,23 @@
       </div>
     </section>
 
+    <!-- ===== donation corner ===== -->
+    <section class="card">
+      <h2>Spendenstand-Ecke</h2>
+      <div class="stack">
+        <label class="f">Ecke in der Ausgabe
+          <select id="ePosition">
+            <option value="oben-links">Oben links</option>
+            <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
+            <option value="unten-rechts">Unten rechts</option>
+            <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>
+          </select>
+        </label>
+        <label class="f">Überschrift<input type="text" id="eTitel" placeholder="z. B. Bisher gespendet"></label>
+        <label class="check"><input type="checkbox" id="eSkala">Fortschrittsbalken mit Skala bis zum Spendenziel</label>
+        <p class="hint">Ein- und ausblenden im Editor mit „Spendenstand-Ecke“, per Stream Deck oder <code class="url" data-copy>/api/spendenecke/toggle</code>. Die Skala erscheint, sobald oben ein Spendenziel eingetragen ist. Hinter Vollbildern blendet sich die Ecke von selbst aus.</p>
+      </div>
+    </section>
     <!-- ===== general ===== -->
     <section class="card">
       <h2>Vollbilder</h2>

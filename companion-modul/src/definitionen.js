@@ -45,6 +45,7 @@ export function variablenDefinitionen(grafiken) {
 		live_kuerzel: { name: 'Kürzel der Grafik, die gerade live ist ("aus", wenn nichts)' },
 		live_typ: { name: 'Art der Live-Grafik (Bauchbinde / Vollbild)' },
 		logo: { name: 'Logo-Ecke ("an" / "aus")' },
+		spendenecke: { name: 'Spendenstand-Ecke ("an" / "aus")' },
 		spendenstand: { name: 'Spendenstand formatiert, z. B. 12.480 €' },
 		spendenstand_zahl: { name: 'Spendenstand als Zahl' },
 		verbunden: { name: 'Verbindung zum Grafik-Server ("ja" / "nein")' },
@@ -62,6 +63,7 @@ export function variablenWerte(z, verbunden) {
 		live_kuerzel: g ? g.kuerzel : 'aus',
 		live_typ: g ? (istVollbild(g) ? 'Vollbild' : 'Bauchbinde') : '',
 		logo: z.live?.bug ? 'an' : 'aus',
+		spendenecke: z.live?.spendenEcke ? 'an' : 'aus',
 		spendenstand: euro(gesamt),
 		spendenstand_zahl: gesamt,
 		verbunden: verbunden ? 'ja' : 'nein',
@@ -110,6 +112,18 @@ export function aktionen({ grafiken, steuere }) {
 			],
 			callback: async (a) => steuere(`/api/logo/${a.options.modus || 'toggle'}`),
 		},
+		spendenecke: {
+			name: 'Spendenstand-Ecke',
+			description: 'Spendenstand mit Skala bis zum Ziel in einer Ecke der Ausgabe (Ecke in den Einstellungen des Grafik-Servers).',
+			options: [
+				{ id: 'modus', type: 'dropdown', label: 'Aktion', default: 'toggle', choices: [
+					{ id: 'toggle', label: 'Umschalten' },
+					{ id: 'an', label: 'Einblenden' },
+					{ id: 'aus', label: 'Ausblenden' },
+				] },
+			],
+			callback: async (a) => steuere(`/api/spendenecke/${a.options.modus || 'toggle'}`),
+		},
 	}
 }
 
@@ -153,6 +167,13 @@ export function feedbacks({ grafiken, zustand }) {
 			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
 			options: [],
 			callback: () => !!zustand().live?.bug,
+		},
+		spendenecke: {
+			type: 'boolean',
+			name: 'Spendenstand-Ecke ist an',
+			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
+			options: [],
+			callback: () => !!zustand().live?.spendenEcke,
 		},
 	}
 }
@@ -272,6 +293,16 @@ export function presets(grafiken, label) {
 		steps: [{ down: [{ actionId: 'logo', options: { modus: 'toggle' } }], up: [] }],
 		feedbacks: [{ feedbackId: 'logo', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
 	})
+	defs.spendenecke = taste({
+		name: 'Spendenstand-Ecke an/aus',
+		keywords: ['Spenden', 'Skala', 'Ziel'],
+		icon: 'spenden',
+		text: 'SPENDEN ECKE',
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
+		steps: [{ down: [{ actionId: 'spendenecke', options: { modus: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'spendenecke', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
 	defs.anzeige_live = taste({
 		name: 'Anzeige: was ist live?',
 		icon: 'live',
@@ -296,7 +327,7 @@ export function presets(grafiken, label) {
 	const struktur = [
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
 		{ id: 'vollbild', name: 'Vollbild-Grafiken', description: 'QR-Code, Spendenstand, Pause, Ende', definitions: vollbilder },
-		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'anzeige_live', 'anzeige_spenden'] },
+		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'anzeige_live', 'anzeige_spenden'] },
 	]
 	return { struktur, defs }
 }
