@@ -25,7 +25,7 @@
       <div class="einst-zwei">
         <div class="stack">
           <label class="f">Spendenlink (für den QR-Code)<input type="url" id="sLink" placeholder="https://…" spellcheck="false"></label>
-          <label class="f">Link als Text (kurz, optional, erscheint unter dem QR-Code)<input type="text" id="sLinkAnzeige" placeholder="z. B. kindertraeume.de/spenden"></label>
+          <label class="f">Link als Text (kurz, optional, erscheint unter jedem QR-Code, auch in der QR-Code-Ecke; leer = kein Text in der Ecke)<input type="text" id="sLinkAnzeige" placeholder="z. B. thommysgala.de"></label>
           <label class="f">Spendenziel in € (0 = kein Ziel)<input type="number" id="sZiel" min="0" step="100"></label>
           <p class="hint">Den QR-Code vor der Sendung mit dem Handy testen.</p>
         </div>
@@ -116,6 +116,7 @@
         <label class="f">Überschrift<input type="text" id="eTitel" placeholder="z. B. Bisher gespendet"></label>
         <label class="check"><input type="checkbox" id="eSkala">Skala mit Spendenziel zeigen (Fortschrittsbalken von 0 bis zum Ziel)</label>
         <label class="check"><input type="checkbox" id="eTransparent">Transparent (ohne Hintergrundkasten, nur Schrift und Balken)</label>
+        <label class="check"><input type="checkbox" id="eQrTransparent">QR-Code transparent (ohne helle Kachel, Code in hellen Linien; vorher mit dem Handy testen)</label>
         <label class="f">QR-Code-Ecke
           <select id="eQrPosition">
             <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>

@@ -59,6 +59,7 @@ function pruefeEcke(e) {
   if (typeof e.titel !== 'string') e.titel = SPENDEN_ECKE.titel;
   e.skala = e.skala !== false;
   e.transparent = e.transparent === true;
+  e.qrTransparent = e.qrTransparent === true;
   return e;
 }
 
@@ -313,12 +314,13 @@ async function route(req, res) {
     return json(res, 200, { ok: true, spendenQr: live.spendenQr, link: !!daten.einstellungen.spenden.link });
   }
   // Donation corner options, switchable live (and saved): scale with goal, transparent (no box)
-  if ((r = p.match(/^\/api\/spendenecke\/(skala|transparent)\/(an|aus|on|off|toggle)$/))) {
+  if ((r = p.match(/^\/api\/(spendenecke\/skala|spendenecke\/transparent|spendenqr\/transparent)\/(an|aus|on|off|toggle)$/))) {
     const e = daten.einstellungen.spendenEcke;
-    e[r[1]] = r[2] === 'toggle' ? !e[r[1]] : r[2] === 'an' || r[2] === 'on';
+    const k = { 'spendenecke/skala': 'skala', 'spendenecke/transparent': 'transparent', 'spendenqr/transparent': 'qrTransparent' }[r[1]];
+    e[k] = r[2] === 'toggle' ? !e[k] : r[2] === 'an' || r[2] === 'on';
     speichereDaten();
     sendeZustand();
-    return json(res, 200, { ok: true, [r[1]]: e[r[1]] });
+    return json(res, 200, { ok: true, [k]: e[k] });
   }
   // Donation corner: total with progress bar towards the goal, in a corner of the output
   if ((r = p.match(/^\/api\/(spendenecke|donations)\/(an|aus|on|off|toggle)$/))) {

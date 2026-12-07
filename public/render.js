@@ -45,12 +45,14 @@
     return { gesamt, ziel, prozent: ziel > 0 ? Math.min(100, (gesamt / ziel) * 100) : 0 };
   }
 
-  function drawQR(cv, text, modul) {
+  /** hell: light modules on a transparent background (inverted code for the transparent QR corner) */
+  function drawQR(cv, text, modul, hell) {
     const q = global.qrcode(0, 'M'); q.addData(text); q.make();
     const n = q.getModuleCount(), s = modul || 8, rand = 0;
     cv.width = cv.height = n * s + rand * 2;
     const c = cv.getContext('2d');
-    c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#0a1430';
+    if (hell) c.fillStyle = '#fff8e6';
+    else { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#0a1430'; }
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect(rand + x * s, rand + y * s, s, s);
   }
 
@@ -152,7 +154,7 @@
   }
 
   // ----- donation corner (Spendenstand mit Skala), switched on/off independently of the graphics -----
-  const ECKE_STANDARD = { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links' };
+  const ECKE_STANDARD = { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false };
   const ecke = (e) => Object.assign({}, ECKE_STANDARD, (e && e.spendenEcke) || {});
   /** 25000 → "25.000" (scale marks; the amount above carries the € sign) */
   const zahl = (n) => fmt.format(Math.round(n));
@@ -160,25 +162,36 @@
   /** Everything that changes the corner's layout (not the amount, which updates in place). */
   function eckeSignatur(e) {
     const k = ecke(e);
-    return JSON.stringify([k.position, k.titel, k.skala, k.transparent, stand(e).ziel]);
+    // scale and transparent are not part of it: they switch with a transition on the same element
+    return JSON.stringify([k.position, k.titel, stand(e).ziel]);
   }
 
   function spendenEcke(e) {
     const k = ecke(e), s = stand(e), el = document.createElement('div');
     const rechts = /rechts$/.test(k.position);
-    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}${k.transparent ? ' se--transparent' : ''}`;
-    const skala = k.skala && s.ziel > 0;
-    if (!skala) el.classList.add('se--ohne-skala');
+    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}`;
+    const skala = s.ziel > 0; // the scale is always built when there is a goal and only hidden by class
     // ticks every 25 %; labels are thinned out for long numbers so they never overlap the goal
     const laenge = zahl(s.ziel).length;
     const stufen = laenge <= 5 ? [0, 25, 50, 75, 100] : laenge <= 7 ? [0, 25, 50, 100] : [0, 50, 100];
     const marken = stufen.map((p) => `<span class="se-marke${p === 0 ? ' erste' : p === 100 ? ' letzte' : ''}" style="left:${p}%">${zahl((s.ziel * p) / 100)}</span>`).join('');
-    el.innerHTML = `<div class="se-bar"></div><div class="se-panel"><span class="se-line"></span>
+    el.innerHTML = `<div class="se-bar"></div><div class="se-panel"><span class="se-kasten"></span><span class="se-line"></span>
       <div class="se-kopf"><span class="se-titel">${esc(k.titel)}</span>${skala ? '<span class="se-prozent" data-prozent>' + Math.floor(s.prozent) + ' %</span>' : ''}</div>
       <div class="se-betrag goldtext" data-betrag>${euro(s.gesamt)}</div>
       ${skala ? `<div class="se-skala"><div class="se-track"><div class="se-fill" data-fill></div>${[25, 50, 75].map((p) => `<i style="left:${p}%"></i>`).join('')}</div><div class="se-marken">${marken}</div></div>` : ''}
     </div>`;
+    eckeOptionen(el, e);
     return el;
+  }
+
+  /** Applies scale / transparent as classes, so CSS can animate the change. Returns true if the scale just appeared. */
+  function eckeOptionen(el, e) {
+    const k = ecke(e);
+    const ohne = !(k.skala && stand(e).ziel > 0);
+    const kamDazu = el.classList.contains('se--ohne-skala') && !ohne;
+    el.classList.toggle('se--ohne-skala', ohne);
+    el.classList.toggle('se--transparent', !!k.transparent);
+    return kamDazu;
   }
 
   /** QR tile for the same corner; sits next to the donation corner when both are on. null without a link. */
@@ -187,14 +200,21 @@
     if (!link) return null;
     const k = ecke(e), el = document.createElement('div');
     el.className = `sq sq--${k.qrPosition}`;
-    el.innerHTML = `<div class="sq-kachel"><canvas data-qr></canvas><div class="sq-text">Jetzt spenden</div></div>`;
+    // text under the code: the short link from the settings ("Link als Text"); empty = no text
+    const text = String(e.spenden.linkAnzeige || '').trim();
+    el.innerHTML = `<div class="sq-kachel${text ? '' : ' ohne-text'}"><span class="sq-kasten"></span>
+      <div class="sq-code"><canvas data-qr></canvas><canvas data-qr-hell></canvas></div>${text ? `<div class="sq-text">${esc(text)}</div>` : ''}</div>`;
+    qrOptionen(el, e);
     return el;
   }
-  const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link]);
+  /** Transparent QR as a class, so CSS can cross-fade between the tile and the light code. */
+  function qrOptionen(el, e) { el.classList.toggle('sq--transparent', !!ecke(e).qrTransparent); }
+  const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link, e && e.spenden && e.spenden.linkAnzeige]);
 
   /** After the element is in the DOM: draw QR codes and set progress bar width. */
   function fertigstellen(el, e, fuellVerzoegerung) {
     el.querySelectorAll('canvas[data-qr]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10); } catch (err) { console.error('QR', err); } });
+    el.querySelectorAll('canvas[data-qr-hell]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10, true); } catch (err) { console.error('QR', err); } });
     const s = stand(e);
     const fuellen = () => el.querySelectorAll('[data-fill]').forEach((f) => { f.style.width = s.prozent + '%'; });
     if (fuellVerzoegerung) setTimeout(fuellen, fuellVerzoegerung); else fuellen();
@@ -285,5 +305,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke, spendenQr, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);

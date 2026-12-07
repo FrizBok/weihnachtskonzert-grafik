@@ -97,10 +97,10 @@ test('donation corner: toggle, settings with defaults and validation', async () 
   await get('/api/spendenecke/aus');
 
   let e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
-  assert.deepStrictEqual(e, { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links' });
+  assert.deepStrictEqual(e, { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false });
   await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true } });
   e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
-  assert.deepStrictEqual(e, { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true, qrPosition: 'unten-links' });
+  assert.deepStrictEqual(e, { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true, qrPosition: 'unten-links', qrTransparent: false });
   await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'mitte', qrPosition: 'irgendwo' } });
   e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
   assert.strictEqual(e.position, 'unten-rechts');
@@ -120,6 +120,9 @@ test('donation corner: toggle, settings with defaults and validation', async () 
   assert.strictEqual((await get('/api/spendenqr/toggle')).spendenQr, true);
   assert.strictEqual((await get('/api/daten')).live.spendenQr, true);
   assert.strictEqual((await get('/api/spendenqr/aus')).spendenQr, false);
+  assert.strictEqual((await get('/api/spendenqr/transparent/toggle')).qrTransparent, true);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.spendenEcke.qrTransparent, true);
+  assert.strictEqual((await get('/api/spendenqr/transparent/aus')).qrTransparent, false);
   await send('PUT', '/api/einstellungen', { spendenEcke: { titel: 'Bisher gespendet', skala: true, transparent: false } });
 });
 

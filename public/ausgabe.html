@@ -86,6 +86,13 @@ function anwenden({ daten, live }) {
 
 // Donation corner: hides behind fullscreen boards (they show the total themselves) and, in the
 // bottom left corner, while a lower third is on air there.
+let eckeDaTimer = null;
+/** Progress bar: empty at once, then grows to the current value after a short wait. */
+function fuelleNeu(el, warte) {
+  el.querySelectorAll('[data-fill]').forEach((f) => { f.style.transition = 'none'; f.style.width = '0'; f.offsetWidth; f.style.transition = ''; });
+  setTimeout(() => WK.fertigstellen(eckeEl, einst, 0), warte);
+}
+
 function zeigeEcke(live, g, vollbild, altEinst) {
   const k = WK.ecke(einst);
   const sig = WK.eckeSignatur(einst);
@@ -97,12 +104,14 @@ function zeigeEcke(live, g, vollbild, altEinst) {
     stage.insertBefore(eckeEl, bug);
     WK.fertigstellen(eckeEl, einst, 0);
     WK.markiereWerte(eckeEl, einst);
-    if (war) eckeEl.classList.add('on');
+    if (war) eckeEl.classList.add('on', 'da');
     eckeSig = sig;
     eckeEl.offsetWidth; // apply the start state before transitions are switched back on
     eckeEl.classList.remove('static');
-  } else if (altEinst) {
-    WK.aktualisiereStand(eckeEl, einst, eckeEl.classList.contains('on'));
+  } else {
+    // scale / transparent switched: same element, CSS animates the change
+    if (WK.eckeOptionen(eckeEl, einst) && eckeEl.classList.contains('on')) fuelleNeu(eckeEl, 450);
+    if (altEinst) WK.aktualisiereStand(eckeEl, einst, eckeEl.classList.contains('on'));
   }
   const verdeckt = vollbild || (k.position === 'unten-links' && !!g);
   const an = !!live.spendenEcke && !verdeckt;
@@ -110,9 +119,12 @@ function zeigeEcke(live, g, vollbild, altEinst) {
     // shown again: start from the current total, the bar fills from empty
     WK.markiereWerte(eckeEl, einst);
     WK.aktualisiereStand(eckeEl, einst, false);
-    eckeEl.querySelectorAll('[data-fill]').forEach((f) => { f.style.transition = 'none'; f.style.width = '0'; f.offsetWidth; f.style.transition = ''; });
-    setTimeout(() => WK.fertigstellen(eckeEl, einst, 0), 700);
+    fuelleNeu(eckeEl, 700);
+    // after the entrance, option changes animate without its delays
+    clearTimeout(eckeDaTimer);
+    eckeDaTimer = setTimeout(() => eckeEl.classList.contains('on') && eckeEl.classList.add('da'), 1500);
   }
+  if (!an) { clearTimeout(eckeDaTimer); eckeEl.classList.remove('da'); }
   eckeEl.classList.toggle('on', an);
   eckeEl.classList.toggle('unter-logo', bug.classList.contains('on'));
   zeigeQr(live, g, vollbild, an);
@@ -137,6 +149,7 @@ function zeigeQr(live, g, vollbild, eckeAn) {
     }
   }
   if (!qrEl) return; // no donation link set
+  WK.qrOptionen(qrEl, einst); // transparent: CSS cross-fades tile and light code
   const verdeckt = vollbild || (k.qrPosition === 'unten-links' && !!g);
   qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
   const neben = eckeAn && k.qrPosition === k.position;
@@ -144,7 +157,9 @@ function zeigeQr(live, g, vollbild, eckeAn) {
   // horizontal offset: corner position + width of the donation corner + gap
   const seite = /rechts$/.test(k.qrPosition) ? 'right' : 'left';
   qrEl.style.left = qrEl.style.right = '';
-  if (neben) qrEl.style[seite] = (parseFloat(getComputedStyle(eckeEl)[seite]) + eckeEl.offsetWidth + 24) + 'px';
+  // target width of the corner (not offsetWidth: it may be in the middle of its width transition)
+  const breite = 5 + (eckeEl.classList.contains('se--ohne-skala') ? 400 : 500);
+  if (neben) qrEl.style[seite] = (parseFloat(getComputedStyle(eckeEl)[seite]) + breite + 24) + 'px';
   qrEl.classList.toggle('unter-logo', bug.classList.contains('on'));
 }
 

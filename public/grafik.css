@@ -119,50 +119,60 @@
 .se--oben-rechts.unter-logo{top:196px}
 .se--unten-rechts{right:70px;bottom:70px;flex-direction:row-reverse}
 .se--unten-links{left:150px;bottom:110px}
-.se .se-bar{width:5px;background:var(--gold-grad);box-shadow:0 0 14px rgba(240,208,132,.45);transform:scaleY(0);transition:transform .45s var(--ease-in) .35s}
-.se .se-panel{position:relative;width:500px;padding:18px 30px 20px 26px;
-  background:linear-gradient(90deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%);
-  clip-path:inset(0 100% 0 0);transition:clip-path .6s var(--ease-wipe) .2s}
-.se--rechts .se-panel{padding:18px 26px 20px 30px;
-  background:linear-gradient(270deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%);clip-path:inset(0 0 0 100%)}
-.se .se-line{position:absolute;left:0;right:0;top:0;height:2px;
+.se .se-bar{width:5px;background:var(--gold-grad);box-shadow:0 0 14px rgba(240,208,132,.45);transform:scaleY(0);
+  transition:transform .45s var(--ease-in) .35s,opacity .6s}
+.se .se-panel{position:relative;width:500px;padding:18px 30px 20px 26px;clip-path:inset(0 100% 0 0);
+  transition:clip-path .6s var(--ease-wipe) .2s,width .6s var(--ease-in)}
+.se--rechts .se-panel{padding:18px 26px 20px 30px;clip-path:inset(0 0 0 100%)}
+/* the box is its own layer, so "transparent" can fade it out */
+.se .se-kasten{position:absolute;inset:0;transition:opacity .6s ease;
+  background:linear-gradient(90deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%)}
+.se--rechts .se-kasten{background:linear-gradient(270deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%)}
+.se .se-line{position:absolute;left:0;right:0;top:0;height:2px;transition:opacity .6s ease;
   background:linear-gradient(90deg,var(--gold-700),var(--gold-200) 30%,var(--gold-400) 70%,rgba(201,151,63,.2))}
 .se--rechts .se-line{background:linear-gradient(270deg,var(--gold-700),var(--gold-200) 30%,var(--gold-400) 70%,rgba(201,151,63,.2))}
-.se .se-panel>*:not(.se-line){opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+.se .se-panel>.se-kopf,.se .se-panel>.se-betrag,.se .se-panel>.se-skala{position:relative;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
 .se-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
-.se-titel{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:4px;text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.se-prozent{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:2px;color:var(--gold-200);white-space:nowrap}
+.se-titel{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:4px;text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:text-shadow .6s}
+.se-prozent{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:2px;color:var(--gold-200);white-space:nowrap;transition:opacity .4s,text-shadow .6s}
 .se-betrag{font-family:var(--font-display);font-weight:700;font-size:52px;line-height:1.05;letter-spacing:1px;margin-top:4px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
-.se-skala{margin-top:12px}
-.se-track{position:relative;height:12px;background:rgba(7,14,34,.85);box-shadow:inset 0 0 0 1px rgba(226,187,102,.5)}
+/* scale: folds open/closed (height and fade) when switched */
+.se .se-panel>.se-skala{margin-top:8px;padding-top:4px;max-height:60px;overflow:hidden}
+.se-track{position:relative;height:12px;background:rgba(7,14,34,.85);box-shadow:inset 0 0 0 1px rgba(226,187,102,.5);transition:background .6s,box-shadow .6s}
 .se-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--gold-500),var(--gold-300) 70%,var(--gold-100));box-shadow:0 0 16px rgba(240,208,132,.55);transition:width 1.6s var(--ease-wipe)}
 .se-track i{position:absolute;top:-4px;bottom:-4px;width:1px;background:rgba(251,234,180,.7);transform:translateX(-.5px)}
-.se-marken{position:relative;height:22px;margin-top:8px;font-family:var(--font-sans);font-weight:500;font-size:15px;letter-spacing:1px;color:var(--muted);font-variant-numeric:tabular-nums}
-.se-marke{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.se-marken{position:relative;height:22px;margin-top:8px;font-family:var(--font-sans);font-weight:500;font-size:15px;letter-spacing:1px;color:var(--muted);font-variant-numeric:tabular-nums;transition:text-shadow .6s}
+.se-marke{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;transition:color .6s}
 .se-marke.erste{transform:none}
 .se-marke.letzte{transform:translateX(-100%);color:var(--gold-200);font-weight:600}
 
+/* switching on: gold bar, panel wipes open, then the text rises in */
 .se.on{visibility:visible;transition:top .6s var(--ease-in),visibility 0s}
-.se.on .se-bar{transform:none;transition-delay:0s}
-.se.on .se-panel{clip-path:inset(-20px -20px -20px 0);transition-delay:.15s}
+.se.on .se-bar{transform:none;transition-delay:0s,0s}
+.se.on .se-panel{clip-path:inset(-20px -20px -20px 0);transition-delay:.15s,0s}
 .se--rechts.on .se-panel{clip-path:inset(-20px 0 -20px -20px)}
-.se.on .se-panel>*:not(.se-line){opacity:1;transform:none;transition:opacity .6s .55s,transform .7s .55s var(--ease-in)}
-.se.on .se-skala{transition-delay:.7s}
+.se.on .se-panel>.se-kopf,.se.on .se-panel>.se-betrag,.se.on .se-panel>.se-skala{opacity:1;transform:none;transition:opacity .6s .55s,transform .7s .55s var(--ease-in)}
+.se.on .se-panel>.se-skala{transition-delay:.7s}
 /* switching off: text first, then the panel wipes back and the gold bar shrinks */
-.se:not(.on) .se-bar{transition-delay:.45s}
-.se.static,.se.static *{transition:none!important}
-/* without scale the corner is only as wide as its text */
-.se--ohne-skala .se-panel{width:auto;min-width:300px}
-.se--transparent.se--rechts.se--ohne-skala .se-panel{text-align:right}
-.se--transparent.se--rechts.se--ohne-skala .se-kopf{justify-content:flex-end}
-/* transparent: no box, only text and scale with a soft shadow so they stay readable on the picture */
-.se--transparent .se-panel,.se--transparent.se--rechts .se-panel{background:none}
-.se--transparent .se-bar,.se--transparent .se-line{display:none}
+.se:not(.on) .se-bar{transition-delay:.45s,0s}
+/* once it is in ("da"): scale and transparent change smoothly, without the entrance delays */
+.se.on.da .se-panel>.se-kopf,.se.on.da .se-panel>.se-betrag,.se.on.da .se-panel>.se-skala{
+  transition:opacity .45s,transform .6s var(--ease-in),max-height .6s var(--ease-in),margin-top .6s var(--ease-in),padding-top .6s var(--ease-in),filter .6s}
+
+/* without scale: the scale folds away, % fades out, the corner gets narrower */
+.se.se--ohne-skala .se-panel{width:400px}
+.se.se--ohne-skala .se-panel>.se-skala{max-height:0;margin-top:0;padding-top:0;opacity:0;transform:translateY(-6px)}
+.se.se--ohne-skala .se-prozent{opacity:0}
+
+/* transparent: the box, gold bar and top line fade out; text and scale get a soft shadow for the picture */
+.se--transparent .se-kasten,.se--transparent .se-line{opacity:0}
+.se.se--transparent .se-bar{opacity:0}
 .se--transparent .se-titel,.se--transparent .se-prozent,.se--transparent .se-marken{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
 .se--transparent .se-marke{color:var(--cream)}
 .se--transparent .se-marke.letzte{color:var(--gold-200)}
 .se--transparent .se-betrag{filter:drop-shadow(0 2px 3px rgba(0,0,0,.85)) drop-shadow(0 0 10px rgba(0,0,0,.5))}
 .se--transparent .se-track{background:rgba(7,14,34,.55);box-shadow:inset 0 0 0 1px rgba(226,187,102,.7),0 1px 6px rgba(0,0,0,.6)}
+.se.static,.se.static *{transition:none!important}
 
 /* ================= QR-Ecke (QR tile next to the donation corner) ================= */
 .sq{position:absolute;pointer-events:none;visibility:hidden;opacity:0;transform:scale(.92);
@@ -175,9 +185,22 @@
 /* next to the donation corner (505 px wide) with a gap */
 /* next to the donation corner: the horizontal offset is set from its real width in ausgabe.html */
 .sq--unten-links.neben{bottom:110px}
-.sq-kachel{background:var(--ivory);padding:10px 10px 6px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
-.sq-kachel canvas{display:block;width:136px;height:136px;image-rendering:pixelated}
-.sq-text{font-family:var(--font-sans);font-weight:600;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--night-800);text-align:center;margin-top:5px}
+.sq-kachel{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 10px 7px}
+.sq-kachel.ohne-text{padding-bottom:10px}
+/* the ivory tile is its own layer, so "transparent" can fade it out */
+.sq-kasten{position:absolute;inset:0;background:var(--ivory);border-radius:6px;transition:opacity .6s ease;
+  box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
+.sq-code{position:relative;width:136px;height:136px;transition:filter .6s}
+.sq-code canvas{position:absolute;inset:0;width:136px;height:136px;image-rendering:pixelated;transition:opacity .6s ease}
+.sq-code canvas[data-qr-hell]{opacity:0}
+/* short donation link under the code (from the settings) */
+.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:14px;letter-spacing:1px;color:var(--night-800);text-align:center;margin-top:6px;white-space:nowrap;transition:color .6s,text-shadow .6s}
+/* transparent: tile fades out, the code turns light (inverted), text and code get a soft shadow */
+.sq--transparent .sq-kasten{opacity:0}
+.sq--transparent .sq-code canvas[data-qr]{opacity:0}
+.sq--transparent .sq-code canvas[data-qr-hell]{opacity:1}
+.sq--transparent .sq-code{filter:drop-shadow(0 0 6px rgba(7,14,34,.85)) drop-shadow(0 0 14px rgba(7,14,34,.6))}
+.sq--transparent .sq-text{color:var(--ivory);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
 .sq.on{visibility:visible;opacity:1;transform:none;transition:opacity .5s .1s,transform .7s .1s var(--ease-in),left .6s var(--ease-in),right .6s var(--ease-in),top .6s var(--ease-in),visibility 0s}
 .sq.static{transition:none!important}
 
