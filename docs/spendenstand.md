@@ -20,8 +20,11 @@ Beim ersten Start steht der Spendenstand auf 0 € und es ist kein Spendenziel g
 Ein kleines Feld mit dem aktuellen Spendenstand und einem Fortschrittsbalken bis zum Spendenziel, in einer Ecke der OBS-Ausgabe. Es läuft unabhängig von den Bauchbinden und kann den ganzen Abend stehen bleiben.
 
 - **Ein- und ausblenden**: im Editor rechts mit **Spendenstand-Ecke**, auf dem Stream Deck mit der Taste **SPENDEN ECKE** (Companion-Modul ab 1.3.0, rot, solange an) oder per `GET /api/spendenecke/toggle` (auch `/an` und `/aus`).
-- **Einstellen** (⚙ Einstellungen → „Spendenstand-Ecke“): welche Ecke, die Überschrift (Standard „Bisher gespendet“) und ob der Balken mit Skala erscheint. Die Skala geht von 0 bis zum Spendenziel, mit Strichen bei 25, 50 und 75 %. Ohne Spendenziel zeigt die Ecke nur den Betrag.
+- **Standard**: unten rechts, mit Kasten und Skala.
+- **Skala** und **Transparent** (ohne Hintergrundkasten, nur Schrift und Balken mit Schatten) lassen sich live umschalten: im Editor mit den Knöpfen **Skala** und **Transparent** (gold = an), auf dem Stream Deck mit **SKALA** und **TRANSPARENT** (Modul ab 1.4.0) oder per `/api/spendenecke/skala/toggle` und `/api/spendenecke/transparent/toggle` (auch `/an`, `/aus`). Die Wahl wird gespeichert.
+- **Einstellen** (⚙ Einstellungen → „Spendenstand-Ecke“): welche Ecke, die Überschrift (Standard „Bisher gespendet“), Skala, Transparent und die Ecke für den QR-Code. Die Skala geht von 0 bis zum Spendenziel, mit Strichen bei 25, 50 und 75 %. Ohne Spendenziel zeigt die Ecke nur den Betrag.
 - Neue Spenden zählen sichtbar hoch, der Balken wächst mit.
+- **QR-Code-Ecke**: der Spenden-QR-Code als kleine Kachel mit „Jetzt spenden“, standardmäßig **unten links**. Ein/aus im Editor mit **QR-Code-Ecke**, auf dem Stream Deck mit **QR ECKE** oder per `/api/spendenqr/toggle`. Sie braucht einen Spendenlink. Unten links blendet sie sich aus, solange eine Bauchbinde läuft, und kommt danach wieder. Stehen QR-Code und Spendenstand in derselben Ecke, rückt der QR-Code daneben.
 - Hinter Vollbildern blendet sich die Ecke von selbst aus und kommt danach wieder. Steht sie **unten links**, weicht sie außerdem den Bauchbinden aus. **Oben rechts** rutscht sie unter die Logo-Ecke, wenn die an ist.
 
 Zurück zur [Übersicht](../README.md).

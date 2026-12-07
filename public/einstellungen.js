@@ -56,6 +56,7 @@ function renderFelder() {
   setze('#cAktiv', !!entwurf.companion.aktiv, 'checked'); setze('#cAdresse', entwurf.companion.adresse);
   setze('#eFuss', entwurf.fusszeile);
   setze('#ePosition', entwurf.spendenEcke.position); setze('#eTitel', entwurf.spendenEcke.titel); setze('#eSkala', !!entwurf.spendenEcke.skala, 'checked');
+  setze('#eTransparent', !!entwurf.spendenEcke.transparent, 'checked'); setze('#eQrPosition', entwurf.spendenEcke.qrPosition);
 }
 
 let qrFuer = null;
@@ -95,7 +96,10 @@ function renderCompanionListe() {
   $('#compList').innerHTML = d.grafiken.map((g) => zeile(g.name, `/api/zeigen/${g.kuerzel}?toggle`, `live = ${g.kuerzel}`, live.aktiv === g.id)).join('') +
     zeile('Alles ausblenden', '/api/aus', '', false) +
     zeile('Logo-Ecke an/aus', '/api/logo/toggle', 'logo = an', live.bug) +
-    zeile('Spendenstand-Ecke an/aus', '/api/spendenecke/toggle', '', live.spendenEcke);
+    zeile('Spendenstand-Ecke an/aus', '/api/spendenecke/toggle', '', live.spendenEcke) +
+    zeile('Skala an/aus', '/api/spendenecke/skala/toggle', '', false) +
+    zeile('Transparent an/aus', '/api/spendenecke/transparent/toggle', '', false) +
+    zeile('QR-Code-Ecke an/aus', '/api/spendenqr/toggle', '', live.spendenQr);
 }
 
 function renderSpeicherStatus() {
@@ -130,6 +134,8 @@ feld('#eFuss', (v) => { entwurf.fusszeile = v; });
 feld('#ePosition', (v) => { entwurf.spendenEcke.position = v; });
 feld('#eTitel', (v) => { entwurf.spendenEcke.titel = v; });
 feld('#eSkala', (v) => { entwurf.spendenEcke.skala = v; });
+feld('#eTransparent', (v) => { entwurf.spendenEcke.transparent = v; });
+feld('#eQrPosition', (v) => { entwurf.spendenEcke.qrPosition = v; });
 
 $('#btnPaypalQr').addEventListener('click', () => {
   if (!q().paypalUrl) { toast('Erst den Link der Spendenaktion eintragen.', true); return; }

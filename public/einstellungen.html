@@ -107,15 +107,24 @@
       <div class="stack">
         <label class="f">Ecke in der Ausgabe
           <select id="ePosition">
-            <option value="oben-links">Oben links</option>
-            <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
             <option value="unten-rechts">Unten rechts</option>
             <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>
+            <option value="oben-links">Oben links</option>
+            <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
           </select>
         </label>
         <label class="f">Überschrift<input type="text" id="eTitel" placeholder="z. B. Bisher gespendet"></label>
-        <label class="check"><input type="checkbox" id="eSkala">Fortschrittsbalken mit Skala bis zum Spendenziel</label>
-        <p class="hint">Ein- und ausblenden im Editor mit „Spendenstand-Ecke“, per Stream Deck oder <code class="url" data-copy>/api/spendenecke/toggle</code>. Die Skala erscheint, sobald oben ein Spendenziel eingetragen ist. Hinter Vollbildern blendet sich die Ecke von selbst aus.</p>
+        <label class="check"><input type="checkbox" id="eSkala">Skala mit Spendenziel zeigen (Fortschrittsbalken von 0 bis zum Ziel)</label>
+        <label class="check"><input type="checkbox" id="eTransparent">Transparent (ohne Hintergrundkasten, nur Schrift und Balken)</label>
+        <label class="f">QR-Code-Ecke
+          <select id="eQrPosition">
+            <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>
+            <option value="unten-rechts">Unten rechts</option>
+            <option value="oben-links">Oben links</option>
+            <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
+          </select>
+        </label>
+        <p class="hint">Ein- und ausblenden im Editor mit „Spendenstand-Ecke“ und „QR-Code-Ecke“, per Stream Deck oder <code class="url" data-copy>/api/spendenecke/toggle</code> und <code class="url" data-copy>/api/spendenqr/toggle</code>. Skala und Transparent lassen sich auch im Editor und per Stream Deck live umschalten. Die Skala erscheint, sobald oben ein Spendenziel eingetragen ist, der QR-Code, sobald ein Spendenlink da ist. Stehen beide in derselben Ecke, rückt der QR-Code neben den Spendenstand. Hinter Vollbildern blenden sich beide von selbst aus.</p>
       </div>
     </section>
     <!-- ===== general ===== -->
