@@ -246,6 +246,38 @@
 .fs-text.hint{margin-top:14px;font-size:22px;color:var(--muted);letter-spacing:3px;text-transform:none}
 .fs-amount.gap{margin-top:36px}
 
+/* ================= Countdown (fullscreen, before the broadcast) ================= */
+.cd-tafel{z-index:0}
+.bokeh{position:absolute;inset:0;overflow:hidden}
+.bokeh i{position:absolute;top:100%;width:var(--s);height:var(--s);margin-left:calc(var(--s) / -2);border-radius:50%;opacity:var(--a);
+  mix-blend-mode:screen;animation:cdSteigen var(--t) linear infinite,cdFunkeln 4s ease-in-out infinite alternate}
+.bokeh i.gross{background:radial-gradient(circle,rgba(246,206,128,.95) 0%,rgba(232,180,86,.85) 58%,rgba(214,160,66,.6) 86%,rgba(201,151,63,0) 100%);animation:cdSteigen var(--t) linear infinite}
+.bokeh i.mittel{background:radial-gradient(circle,rgba(250,222,160,1) 0%,rgba(232,180,86,.8) 40%,rgba(214,160,66,.4) 72%,rgba(201,151,63,0) 100%)}
+.bokeh i.klein{background:radial-gradient(circle,#fff3c9 0%,rgba(240,208,132,.9) 35%,rgba(226,187,102,0) 100%);box-shadow:0 0 10px 2px rgba(240,208,132,.45)}
+@keyframes cdSteigen{to{transform:translate(var(--dx),calc(-1080px - 100% - var(--s)))}}
+@keyframes cdFunkeln{from{filter:brightness(.55)}to{filter:brightness(1.25)}}
+
+.cd-logo{position:absolute;top:118px;left:0;right:0;text-align:center}
+.cd-b1{font-family:var(--font-display);font-weight:700;font-size:150px;line-height:1;letter-spacing:6px;padding-left:6px;
+  filter:drop-shadow(0 0 22px rgba(240,208,132,.45)) drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.cd-b2{font-family:var(--font-script);font-size:128px;line-height:.8;color:#fff;margin-top:-26px;
+  text-shadow:0 0 14px rgba(7,14,34,.9),0 0 26px rgba(255,248,230,.3)}
+.cd-b3{font-family:var(--font-sans);font-weight:600;font-size:44px;letter-spacing:22px;padding-left:22px;margin-top:14px}
+.cd-rule{top:560px;left:560px;right:560px}
+.fs.on .cd-rule{animation:lineIn 1.2s .5s var(--ease-wipe) forwards}
+
+.cd-uhr{position:absolute;top:598px;left:0;right:0;text-align:center}
+.cd-titel{font-family:var(--font-sans);font-weight:500;font-size:26px;letter-spacing:8px;padding-left:8px;text-transform:uppercase;color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.cd-zeit{font-family:var(--font-display);font-weight:700;font-size:180px;line-height:1.05;margin-top:4px;
+  filter:drop-shadow(0 0 20px rgba(240,208,132,.35)) drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+.cd-zeit b{display:inline-block;width:.74em;text-align:center;font-weight:700}
+.cd-zeit b.cd-sep{width:.36em;position:relative;top:-.08em}
+.cd-sub{font-family:var(--font-sans);font-weight:500;font-size:24px;letter-spacing:6px;padding-left:6px;text-transform:uppercase;color:var(--gold-400);margin-top:6px}
+.cd-los{display:none;font-family:var(--font-script);font-size:150px;line-height:1.25;color:var(--gold-200);margin-top:6px;
+  text-shadow:0 2px 10px rgba(0,0,0,.6),0 0 30px rgba(240,208,132,.4)}
+.cd-null .cd-zeit,.cd-ohne .cd-zeit,.cd-null .cd-titel,.cd-null .cd-sub{display:none}
+.cd-null .cd-los,.cd-ohne .cd-los{display:block}
+
 /* static state for previews / PNG: everything at its end position */
 .static .on,.static .on *,.on.static,.on.static *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
 .static .on .spark,.on.static .spark{animation:none!important;opacity:1;transform:scale(.8) rotate(45deg)}

@@ -206,3 +206,39 @@ test('companion module package can be downloaded', async () => {
   assert.match(res.headers.get('content-disposition'), /attachment; filename=".+\.tgz"/);
   assert.strictEqual((await res.arrayBuffer()).byteLength, info.groesse);
 });
+
+test('countdown: only a confirmed time is used, by minutes or time of day', async () => {
+  const vorher = Date.now();
+  let r = await send('POST', '/api/countdown', { modus: 'minuten', minuten: '12,5', titel: 'Gleich live', an: true });
+  assert.strictEqual(r.status, 200);
+  assert.ok(Math.abs(r.body.ziel - (vorher + 750000)) < 2000);
+  let { daten, live } = await get('/api/daten');
+  assert.strictEqual(live.countdown, true);
+  assert.strictEqual(daten.einstellungen.countdown.minuten, 12.5);
+  assert.strictEqual(daten.einstellungen.countdown.titel, 'Gleich live');
+  assert.ok(live.serverZeit > 0);
+
+  // an editor save never changes the countdown
+  daten.einstellungen.countdown = { modus: 'minuten', minuten: 1, ziel: 1 };
+  assert.strictEqual((await send('PUT', '/api/daten', daten)).status, 200);
+  assert.strictEqual((await get('/api/countdown')).ziel, r.body.ziel);
+
+  // invalid input is rejected and keeps the old target
+  r = await send('POST', '/api/countdown', { modus: 'minuten', minuten: 'abc' });
+  assert.strictEqual(r.status, 400);
+  r = await send('POST', '/api/countdown', { modus: 'uhrzeit', uhrzeit: '25:00' });
+  assert.strictEqual(r.status, 400);
+  assert.ok((await get('/api/countdown')).rest > 700);
+
+  // Companion: time of day (in the future) and on/off
+  const d = new Date(Date.now() + 2 * 3600 * 1000);
+  const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (d.getDate() === new Date().getDate()) {
+    const s = await get('/api/countdown/start?uhrzeit=' + hhmm);
+    assert.strictEqual(new Date(s.ziel).getHours(), d.getHours());
+    assert.strictEqual((await get('/api/daten')).daten.einstellungen.countdown.modus, 'uhrzeit');
+  }
+  assert.strictEqual((await get('/api/countdown/aus')).countdown, false);
+  assert.strictEqual((await get('/api/countdown/toggle')).countdown, true);
+  assert.strictEqual((await get('/api/countdown/start?minuten=5&an=1')).an, true);
+});

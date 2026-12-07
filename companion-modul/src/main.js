@@ -13,6 +13,8 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 	verbunden = false
 	signatur = null
 	leitung = null
+	uhrVersatz = 0
+	uhr = null
 
 	async init(config) {
 		this.config = config
@@ -25,6 +27,7 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 	}
 
 	async destroy() {
+		clearInterval(this.uhr)
 		this.leitung?.beenden()
 	}
 
@@ -56,6 +59,12 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 		this.signatur = null
 		this.updateStatus(InstanceStatus.Connecting)
 		this.aktualisiereDefinitionen()
+		// the remaining countdown time changes every second without a new state from the server
+		clearInterval(this.uhr)
+		this.uhr = setInterval(() => {
+			const ziel = this.zustand.daten?.einstellungen?.countdown?.ziel
+			if (ziel) this.setVariableValues({ countdown: def.countdownText(ziel, this.jetzt()) })
+		}, 250)
 		this.leitung = verbinde({
 			basis: this.basis,
 			beiZustand: (z) => this.neuerZustand(z),
@@ -70,10 +79,16 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 
 	neuerZustand(z) {
 		this.zustand = z
+		if (z.live?.serverZeit) this.uhrVersatz = z.live.serverZeit - Date.now()
 		// rebuild definitions only when graphics were added, removed or renamed
 		if (def.listenSignatur(this.grafiken()) !== this.signatur) this.aktualisiereDefinitionen()
-		this.setVariableValues(def.variablenWerte(this.zustand, this.verbunden))
-		this.checkFeedbacks('live', 'irgendwas_live', 'logo', 'spendenecke', 'spendenqr', 'ecke_option')
+		this.setVariableValues(def.variablenWerte(this.zustand, this.verbunden, this.jetzt()))
+		this.checkFeedbacks('live', 'irgendwas_live', 'logo', 'spendenecke', 'spendenqr', 'ecke_option', 'countdown')
+	}
+
+	/** current time on the graphics server's clock */
+	jetzt() {
+		return Date.now() + this.uhrVersatz
 	}
 
 	aktualisiereDefinitionen() {
@@ -91,6 +106,6 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 		this.setVariableDefinitions(def.variablenDefinitionen(grafiken))
 		const { struktur, defs } = def.presets(grafiken, this.label)
 		this.setPresetDefinitions(struktur, defs)
-		this.setVariableValues(def.variablenWerte(this.zustand, this.verbunden))
+		this.setVariableValues(def.variablenWerte(this.zustand, this.verbunden, this.jetzt()))
 	}
 }

@@ -8,6 +8,7 @@ const path = require('path');
 const { standardDaten, FUSSZEILE, SPENDEN_ECKE } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
+const countdown = require('./lib/countdown');
 
 const PORT = Number(process.env.PORT) || 8080;
 // 127.0.0.1 = only this computer. Set HOST=0.0.0.0 to allow e.g. Companion on another machine.
@@ -47,6 +48,7 @@ function normalisiere(d) {
   // the first version stored "oben-links" as default without a "transparent" field: move it to the new default corner
   if (alt && !('transparent' in alt) && alt.position === 'oben-links') alt.position = SPENDEN_ECKE.position;
   d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(alt || {}) });
+  d.einstellungen.countdown = countdown.normalisiere(d.einstellungen.countdown);
   return d;
 }
 
@@ -61,7 +63,7 @@ function pruefeEcke(e) {
 }
 
 let daten = normalisiere(ladeDaten());
-const live = { aktiv: null, seit: null, bug: false, spendenEcke: false, spendenQr: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
+const live = { aktiv: null, seit: null, bug: false, spendenEcke: false, spendenQr: false, countdown: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
 let holdTimer = null;
 
 // ---------- server-sent events ----------
@@ -89,6 +91,7 @@ function meldeCompanion(erzwingen) {
 }
 
 function sendeZustand(ziel) {
+  live.serverZeit = Date.now();   // lets outputs correct their clock for the countdown
   senden('zustand', { daten, live }, ziel);
   if (!ziel) meldeCompanion(false);
 }
@@ -216,6 +219,8 @@ async function route(req, res) {
     // The donation total is owned by /api/spendenstand and the poller, never by an editor save;
     // the donation corner's look by the settings page and /api/spendenecke/…
     neu.einstellungen.spenden.betrag = daten.einstellungen.spenden.betrag;
+    // The countdown is owned by /api/countdown (set only on „Bestätigen“).
+    neu.einstellungen.countdown = daten.einstellungen.countdown;
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
     normalisiere(neu);
     const quelleAlt = JSON.stringify(daten.einstellungen.spenden.quelle);
@@ -279,6 +284,7 @@ async function route(req, res) {
     const b = await body(req);
     if ('bug' in b) live.bug = !!b.bug;
     if ('spendenEcke' in b) live.spendenEcke = !!b.spendenEcke;
+    if ('countdown' in b) live.countdown = !!b.countdown;
     if ('spendenQr' in b) live.spendenQr = !!b.spendenQr;
     if ('aktiv' in b) {
       const g = b.aktiv ? finde(b.aktiv) : null;
@@ -319,6 +325,37 @@ async function route(req, res) {
     live.spendenEcke = r[2] === 'toggle' ? !live.spendenEcke : r[2] === 'an' || r[2] === 'on';
     sendeZustand();
     return json(res, 200, { ok: true, spendenEcke: live.spendenEcke });
+  }
+
+  // Countdown to the start of the broadcast.
+  //   POST /api/countdown {modus: 'minuten'|'uhrzeit', minuten, uhrzeit, titel, an?}  – confirms new settings
+  //   GET  /api/countdown/start?minuten=10  or  ?uhrzeit=18:00  (&an=1 shows it at once) – for Companion
+  //   GET  /api/countdown/an|aus|toggle  ·  GET /api/countdown → {ziel, rest, an}
+  if (p === '/api/countdown' && m === 'POST') {
+    const b = await body(req);
+    daten.einstellungen.countdown = countdown.uebernehmen(daten.einstellungen.countdown, b);
+    if ('an' in b) live.countdown = !!b.an;
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, ziel: daten.einstellungen.countdown.ziel, an: live.countdown });
+  }
+  if (p === '/api/countdown/start') {
+    const q = Object.fromEntries(url.searchParams);
+    const b = q.uhrzeit ? { modus: 'uhrzeit', uhrzeit: q.uhrzeit } : q.minuten ? { modus: 'minuten', minuten: q.minuten } : {};
+    daten.einstellungen.countdown = countdown.uebernehmen(daten.einstellungen.countdown, b);
+    if (q.an === '1' || q.an === 'true') live.countdown = true;
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, ziel: daten.einstellungen.countdown.ziel, an: live.countdown });
+  }
+  if ((r = p.match(/^\/api\/countdown\/(an|aus|on|off|toggle)$/))) {
+    live.countdown = r[1] === 'toggle' ? !live.countdown : r[1] === 'an' || r[1] === 'on';
+    sendeZustand();
+    return json(res, 200, { ok: true, countdown: live.countdown });
+  }
+  if (p === '/api/countdown' && m === 'GET') {
+    const z = daten.einstellungen.countdown.ziel;
+    return json(res, 200, { ziel: z, rest: z ? Math.max(0, Math.ceil((z - Date.now()) / 1000)) : null, an: live.countdown });
   }
 
   // Donation total: GET ?betrag=… or POST {betrag} or POST {plus: 50}

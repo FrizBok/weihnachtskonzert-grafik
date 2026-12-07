@@ -84,6 +84,18 @@
         <button class="btn ghost toggle sm" id="btnTransparent" title="Spendenstand-Ecke ohne Hintergrundkasten">Transparent</button>
       </div>
 
+      <h3>Countdown</h3>
+      <div class="cd-steuer">
+        <div class="seg" id="cdModus" role="group" aria-label="Countdown bis"><button data-m="minuten">Minuten</button><button data-m="uhrzeit">Uhrzeit</button></div>
+        <input type="text" id="cdMinuten" inputmode="decimal" placeholder="z. B. 10" aria-label="Minuten bis zum Start">
+        <input type="time" id="cdUhrzeit" aria-label="Uhrzeit des Starts">
+        <button class="btn primary" id="cdOk" title="Neue Zeit übernehmen. Erst dann ändert sich der Countdown in der Ausgabe.">Bestätigen</button>
+      </div>
+      <input type="text" id="cdTitel" class="cd-titel-in" placeholder="Überschrift über der Uhr" aria-label="Überschrift über der Uhr">
+      <div class="cd-info" id="cdInfo">Noch keine Zeit bestätigt</div>
+      <p class="hint cd-dirty" id="cdDirty" hidden>Geändert, aber noch nicht übernommen. „Bestätigen“ setzt die neue Zeit.</p>
+      <button class="btn ghost toggle" id="btnCountdown" style="width:100%" title="Countdown-Tafel in der Ausgabe ein- und ausblenden">Countdown aus</button>
+
       <h3>Spendenstand</h3>
       <div class="betrag" id="betragGross">–</div>
       <div class="bar-mini"><i id="betragBar"></i></div>

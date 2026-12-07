@@ -262,6 +262,7 @@ const ausblenden = () => api('POST', '/api/live', { aktiv: null }).catch((e) => 
 $('#btnTake').addEventListener('click', einblenden);
 $('#btnOff').addEventListener('click', ausblenden);
 $('#btnBug').addEventListener('click', () => api('POST', '/api/live', { bug: !server.live.bug }).catch((e) => toast(e.message, true)));
+$('#btnCountdown').addEventListener('click', () => api('POST', '/api/live', { countdown: !server.live.countdown }).catch((e) => toast(e.message, true)));
 $('#btnEcke').addEventListener('click', () => api('POST', '/api/live', { spendenEcke: !server.live.spendenEcke }).catch((e) => toast(e.message, true)));
 $('#btnQr').addEventListener('click', () => {
   if (!server.live.spendenQr && !server.daten.einstellungen.spenden.link) { toast('Erst in den Einstellungen einen Spendenlink eintragen.', true); return; }
@@ -279,6 +280,9 @@ function renderLive() {
   $('#btnBug').textContent = live.bug ? 'Logo-Ecke an' : 'Logo-Ecke aus';
   $('#btnEcke').classList.toggle('is-on', !!live.spendenEcke);
   $('#btnEcke').textContent = live.spendenEcke ? 'Spendenstand-Ecke an' : 'Spendenstand-Ecke aus';
+  $('#btnCountdown').classList.toggle('is-on', !!live.countdown);
+  $('#btnCountdown').textContent = live.countdown ? 'Countdown-Tafel an' : 'Countdown-Tafel aus';
+  renderCountdown();
   $('#btnQr').classList.toggle('is-on', !!live.spendenQr);
   $('#btnQr').textContent = live.spendenQr ? 'QR-Code-Ecke an' : 'QR-Code-Ecke aus';
   const ek = WK.ecke(server.daten.einstellungen);
@@ -298,6 +302,47 @@ function countdown() {
   $('#onairLine').innerHTML = `Auf Sendung: <b>${esc(g.name)}</b> <span class="cd">${rest == null ? '· bis „Ausblenden“' : `· noch ${rest} s`}</span>`;
 }
 setInterval(() => server && countdown(), 250);
+
+// ---------- countdown to the start of the broadcast ----------
+// The form is a local draft: only „Bestätigen“ sends it, then the output counts down to the new time.
+let cdForm = null;          // { modus, minuten, uhrzeit, titel }
+let uhrVersatz = 0;         // server clock minus this clock
+const cdServer = () => server.daten.einstellungen.countdown || {};
+const cdAusServer = () => { const c = cdServer(); return { modus: c.modus || 'minuten', minuten: String(c.minuten ?? 10).replace('.', ','), uhrzeit: c.uhrzeit || '18:00', titel: c.titel ?? '' }; };
+const cdDirty = () => cdForm && JSON.stringify(cdForm) !== JSON.stringify(cdAusServer());
+function renderCountdown() {
+  if (server.live.serverZeit) uhrVersatz = server.live.serverZeit - Date.now();
+  if (!cdForm || !cdDirty()) cdForm = cdAusServer();
+  document.querySelectorAll('#cdModus button').forEach((b) => b.classList.toggle('is-on', b.dataset.m === cdForm.modus));
+  $('#cdMinuten').hidden = cdForm.modus !== 'minuten';
+  $('#cdUhrzeit').hidden = cdForm.modus !== 'uhrzeit';
+  for (const [sel, k] of [['#cdMinuten', 'minuten'], ['#cdUhrzeit', 'uhrzeit'], ['#cdTitel', 'titel']]) {
+    if (document.activeElement !== $(sel)) $(sel).value = cdForm[k];
+  }
+  $('#cdDirty').hidden = !cdDirty();
+  cdInfo();
+}
+function cdInfo() {
+  const z = cdServer().ziel;
+  if (!z) { $('#cdInfo').textContent = 'Noch keine Zeit bestätigt'; return; }
+  const rest = z - (Date.now() + uhrVersatz);
+  const bis = new Date(z).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('#cdInfo').innerHTML = rest > 0 ? `Noch <b>${WK.countdownText(rest)}</b> · bis ${bis} Uhr` : `Abgelaufen (${bis} Uhr) · Tafel zeigt „Gleich geht’s los“`;
+}
+setInterval(() => server && cdInfo(), 250);
+document.querySelectorAll('#cdModus button').forEach((b) => b.addEventListener('click', () => { cdForm.modus = b.dataset.m; renderCountdown(); }));
+for (const [sel, k] of [['#cdMinuten', 'minuten'], ['#cdUhrzeit', 'uhrzeit'], ['#cdTitel', 'titel']]) {
+  $(sel).addEventListener('input', (ev) => { cdForm[k] = ev.target.value; $('#cdDirty').hidden = !cdDirty(); });
+  $(sel).addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); cdBestaetigen(); } });
+}
+async function cdBestaetigen() {
+  try {
+    await api('POST', '/api/countdown', cdForm);
+    cdForm = null;
+    toast('Countdown übernommen');
+  } catch (e) { toast(e.message, true); }
+}
+$('#cdOk').addEventListener('click', cdBestaetigen);
 
 // ---------- donations ----------
 // Link, goal, automatic source, Stream Deck and footer live on the settings page (einstellungen.html).

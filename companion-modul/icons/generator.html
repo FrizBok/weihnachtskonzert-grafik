@@ -75,9 +75,15 @@ const ICONS = {
     <circle cx="34.2" cy="17.2" r="1.8" fill="#fff" opacity=".45"/>`,
   spenden: `<circle cx="36" cy="19.5" r="11.5" fill="url(#coin)" stroke="${GD}" stroke-width="1"/><circle cx="36" cy="19.5" r="9" fill="none" stroke="${GH}" stroke-width=".6" opacity=".7"/>
     <text x="36" y="24" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="13" fill="${N}">€</text>`,
+  // stopwatch: gold ring, crown on top, the elapsed part as a filled wedge
+  countdown: `<rect x="34.4" y="5.6" width="3.2" height="2.6" rx=".6" fill="${GH}"/><rect x="35.3" y="7.6" width="1.4" height="2" fill="${G}"/>
+    <line x1="45" y1="10.6" x2="46.8" y2="8.8" stroke="${G}" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="36" cy="20.5" r="11" fill="rgba(7,14,34,.55)" stroke="url(#gold)" stroke-width="2"/>
+    <path d="M36 20.5 V12.3 A8.2 8.2 0 0 1 43.8 23 Z" fill="${GH}" opacity=".9"/>
+    <circle cx="36" cy="20.5" r="1.4" fill="${C}"/>`,
 };
 
-const LABEL = { person: 'Thommy', titel: 'O du fröhliche', opener: 'Opener', spende: 'Spenden­aufruf', 'fs-qr': 'Vollbild QR', 'fs-stand': 'Spenden­stand', 'fs-kombi': 'QR + Stand', 'fs-pause': 'Pause', 'fs-ende': 'Endtafel', aus: 'AUS', logo: 'LOGO', live: 'LIVE', spenden: '12.480 €' };
+const LABEL = { person: 'Thommy', titel: 'O du fröhliche', opener: 'Opener', spende: 'Spenden­aufruf', 'fs-qr': 'Vollbild QR', 'fs-stand': 'Spenden­stand', 'fs-kombi': 'QR + Stand', 'fs-pause': 'Pause', 'fs-ende': 'Endtafel', aus: 'AUS', logo: 'LOGO', live: 'LIVE', spenden: '12.480 €', countdown: '12:34' };
 
 const DEFS = `<defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset=".38" stop-color="#f0d084"/><stop offset=".62" stop-color="#c9973f"/><stop offset="1" stop-color="#f0d084"/></linearGradient>
@@ -121,7 +127,7 @@ async function los() {
   for (const [name, b64] of Object.entries(pngs)) {
     for (const bg of ['#0a1430', name.startsWith('fs-') ? '#13234d' : null, '#e0453a'].filter(Boolean)) {
       const f = document.createElement('figure');
-      const farbe = bg === '#e0453a' ? '#ffffff' : ['logo', 'spenden'].includes(name) ? '#e2bb66' : '#f3e6c6';
+      const farbe = bg === '#e0453a' ? '#ffffff' : ['logo', 'spenden', 'countdown'].includes(name) ? '#e2bb66' : '#f3e6c6';
       f.innerHTML = `<div class="btn"><div class="bar">1/1</div><div class="inhalt" style="background:${bg}">
         <img src="data:image/png;base64,${b64}" style="${lage(LAYOUT.icon)}" alt="">
         <span style="${lage(LAYOUT.text)};color:${farbe}">${LABEL[name]}</span></div></div>${name}`;
