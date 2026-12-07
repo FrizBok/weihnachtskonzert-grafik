@@ -14,6 +14,7 @@ Unter **Presets** stehen immer die aktuellen Grafiken aus dem Editor:
 
 - **Bauchbinden** und **Vollbild-Grafiken**: eine Taste pro Grafik. Drücken blendet ein, nochmal drücken blendet aus. Solange die Grafik live ist, ist die Taste rot.
 - **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), SPENDEN ECKE (Spendenstand mit Skala in einer Ecke), Anzeige „was ist live?“ und Spendenstand.
+- **Countdown**: Countdown-Tafel ein/aus (die Taste zeigt die Restzeit) und Tasten, die den Countdown auf 5, 10 oder 15 Minuten stellen.
 
 Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon belegt sind, ändert sich der Name von selbst mit.
 
@@ -23,6 +24,8 @@ Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon bele
 - **Alles ausblenden**
 - **Logo-Ecke**: Umschalten, Einblenden oder Ausblenden
 - **Spendenstand-Ecke**: Umschalten, Einblenden oder Ausblenden. Welche Ecke, steht in den Einstellungen des Grafik-Servers.
+- **Countdown-Tafel**: Umschalten, Einblenden oder Ausblenden
+- **Countdown stellen**: in X Minuten oder um eine feste Uhrzeit (HH:MM), optional Tafel gleich einblenden. Wirkt sofort, wie „Bestätigen“ im Editor.
 
 ### Feedbacks
 
@@ -30,7 +33,8 @@ Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon bele
 - **Irgendeine Grafik ist live**: optional nur Bauchbinden oder nur Vollbilder
 - **Logo-Ecke ist an**
 - **Spendenstand-Ecke ist an**
+- **Countdown-Tafel ist an**
 
 ### Variablen
 
-`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenecke`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.
+`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenecke`, `countdown` (Restzeit, z. B. 12:34), `countdown_bis` (Zielzeit), `countdown_tafel`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.

@@ -105,6 +105,30 @@ test('actions call the right server paths', async () => {
 	assert.deepStrictEqual(pfade, ['/api/zeigen/thommy?toggle', '/api/zeigen/thommy', '/api/aus', '/api/logo/an', '/api/spendenecke/toggle'])
 })
 
+test('countdown: remaining time, feedback, actions and presets', async () => {
+	const ziel = Date.UTC(2026, 11, 13, 17, 0, 0)
+	assert.strictEqual(def.countdownText(ziel, ziel - 754000), '12:34')
+	assert.strictEqual(def.countdownText(ziel, ziel - 3723000), '1:02:03')
+	assert.strictEqual(def.countdownText(ziel, ziel + 5000), '00:00')
+	assert.strictEqual(def.countdownText(null), '')
+	const z = { daten: { grafiken: [], einstellungen: { spenden: {}, countdown: { ziel } } }, live: { countdown: true } }
+	const w = def.variablenWerte(z, true, ziel - 90000)
+	assert.strictEqual(w.countdown, '01:30')
+	assert.strictEqual(w.countdown_tafel, 'an')
+	assert.strictEqual(def.feedbacks({ grafiken: () => [], zustand: () => z }).countdown.callback({ options: {} }), true)
+
+	const pfade = []
+	const a = def.aktionen({ grafiken: () => [], steuere: async (p) => pfade.push(p) })
+	await a.countdown.callback({ options: { modus: 'toggle' } })
+	await a.countdown_start.callback({ options: { art: 'minuten', minuten: 10, uhrzeit: '18:00', an: false } })
+	await a.countdown_start.callback({ options: { art: 'uhrzeit', minuten: 10, uhrzeit: ' 18:30 ', an: true } })
+	assert.deepStrictEqual(pfade, ['/api/countdown/toggle', '/api/countdown/start?minuten=10', '/api/countdown/start?uhrzeit=18%3A30&an=1'])
+
+	const { struktur, defs } = def.presets([], 'wk')
+	assert.deepStrictEqual(struktur.find((s) => s.id === 'countdown').definitions, ['countdown', 'countdown_5', 'countdown_10', 'countdown_15'])
+	assert.strictEqual(variante(defs.countdown, 'simple').style.text, '$(wk:countdown)')
+})
+
 test('live connection to the real graphics server, incl. reconnect', async () => {
 	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wk-m-'))
 	process.env.DATA_FILE = path.join(tmp, 'daten.json')

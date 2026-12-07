@@ -29,6 +29,7 @@ const bug = document.getElementById('bug');
 let aktuell = null;          // { id, el, sig }
 let einst = null;
 let eckeEl = null, eckeSig = null;   // donation corner (Spendenstand mit Skala)
+let cdEl = null, uhrVersatz = 0;     // countdown board; server clock minus this clock
 
 const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile]);
 
@@ -75,8 +76,9 @@ function anwenden({ daten, live }) {
     WK.aktualisiereStand(aktuell.el, einst, true);
   }
 
-  // Logo-Ecke hides automatically behind fullscreen boards
-  const vollbild = g && WK.TYPEN[g.typ]?.gruppe === 'vollbild';
+  zeigeCountdown(live);
+  // Logo-Ecke hides automatically behind fullscreen boards and the countdown
+  const vollbild = (g && WK.TYPEN[g.typ]?.gruppe === 'vollbild') || !!live.countdown;
   bug.classList.toggle('on', !!live.bug && !vollbild);
   zeigeEcke(live, g, vollbild, altEinst);
 }
@@ -113,6 +115,22 @@ function zeigeEcke(live, g, vollbild, altEinst) {
   eckeEl.classList.toggle('on', an);
   eckeEl.classList.toggle('unter-logo', bug.classList.contains('on'));
 }
+
+// Countdown board: lies under all other graphics, counts down to the confirmed target time.
+function zeigeCountdown(live) {
+  if (live.serverZeit) uhrVersatz = live.serverZeit - Date.now();
+  if (live.countdown && !cdEl) {
+    cdEl = WK.countdownTafel(einst);
+    WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz);
+    stage.insertBefore(cdEl, stage.firstChild);
+    setTimeout(() => cdEl && cdEl.classList.add('on'), 40);
+  } else if (!live.countdown && cdEl) {
+    ausblenden(cdEl);
+    cdEl = null;
+  }
+  if (cdEl) WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz);
+}
+setInterval(() => { if (cdEl) WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz); }, 200);
 
 const offline = document.getElementById('offline');
 function verbinden() {

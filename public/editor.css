@@ -225,3 +225,14 @@ a.btn{text-decoration:none}
 .einst-details{border-top:0;margin-top:0;padding-top:0}
 .einst-details>summary{padding-top:0}
 .seite-einstellungen .comp-row code.url{max-width:none}
+
+/* countdown control (column "Sendung") */
+.cd-steuer{display:flex;gap:6px;align-items:stretch}
+.cd-steuer .seg button{padding:5px 8px}
+.cd-steuer input{flex:1;min-width:0}
+.cd-steuer input[hidden]{display:none}
+.cd-titel-in{width:100%;margin-top:8px}
+.cd-info{margin:8px 0;font-size:13px;color:var(--fg-dim);font-variant-numeric:tabular-nums}
+.cd-info b{color:var(--gold-hi);font-size:18px}
+.cd-dirty{color:var(--gold-hi)!important;margin:-2px 0 8px}
+.cd-dirty[hidden]{display:none}

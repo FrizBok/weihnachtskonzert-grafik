@@ -25,6 +25,15 @@ const TYP_LABEL = {
 
 export const istVollbild = (g) => String(g.typ).startsWith('fs-')
 const euro = (n) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0)) + ' €'
+/** Remaining time like the output shows it: "12:34", from one hour on "1:02:03"; "" without a target. */
+export function countdownText(ziel, jetzt = Date.now()) {
+	if (!ziel) return ''
+	const s = Math.max(0, Math.ceil((ziel - jetzt) / 1000))
+	const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = s % 60
+	const zz = (n) => String(n).padStart(2, '0')
+	return h ? `${h}:${zz(m)}:${zz(sek)}` : `${zz(m)}:${zz(sek)}`
+}
+
 /** Companion variable ids allow letters, digits, _ - . ! */
 export const varId = (kuerzel) => 'name_' + String(kuerzel).replace(/[^A-Za-z0-9_.!-]/g, '_')
 
@@ -46,6 +55,9 @@ export function variablenDefinitionen(grafiken) {
 		live_typ: { name: 'Art der Live-Grafik (Bauchbinde / Vollbild)' },
 		logo: { name: 'Logo-Ecke ("an" / "aus")' },
 		spendenecke: { name: 'Spendenstand-Ecke ("an" / "aus")' },
+		countdown: { name: 'Countdown: verbleibende Zeit, z. B. 12:34 (leer, wenn keine Zeit gesetzt)' },
+		countdown_bis: { name: 'Countdown: Zielzeit, z. B. 18:00' },
+		countdown_tafel: { name: 'Countdown-Tafel ("an" / "aus")' },
 		spendenstand: { name: 'Spendenstand formatiert, z. B. 12.480 €' },
 		spendenstand_zahl: { name: 'Spendenstand als Zahl' },
 		verbunden: { name: 'Verbindung zum Grafik-Server ("ja" / "nein")' },
@@ -54,8 +66,9 @@ export function variablenDefinitionen(grafiken) {
 	return v
 }
 
-export function variablenWerte(z, verbunden) {
+export function variablenWerte(z, verbunden, jetzt = Date.now()) {
 	const g = aktiveGrafik(z)
+	const ziel = z.daten?.einstellungen?.countdown?.ziel
 	const s = z.daten?.einstellungen?.spenden || {}
 	const gesamt = (Number(s.betrag) || 0) + (Number(s.zusatz) || 0)
 	const werte = {
@@ -64,6 +77,9 @@ export function variablenWerte(z, verbunden) {
 		live_typ: g ? (istVollbild(g) ? 'Vollbild' : 'Bauchbinde') : '',
 		logo: z.live?.bug ? 'an' : 'aus',
 		spendenecke: z.live?.spendenEcke ? 'an' : 'aus',
+		countdown: countdownText(ziel, jetzt),
+		countdown_bis: ziel ? new Date(ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '',
+		countdown_tafel: z.live?.countdown ? 'an' : 'aus',
 		spendenstand: euro(gesamt),
 		spendenstand_zahl: gesamt,
 		verbunden: verbunden ? 'ja' : 'nein',
@@ -124,6 +140,36 @@ export function aktionen({ grafiken, steuere }) {
 			],
 			callback: async (a) => steuere(`/api/spendenecke/${a.options.modus || 'toggle'}`),
 		},
+		countdown: {
+			name: 'Countdown-Tafel',
+			description: 'Vollbild mit Countdown bis zum Sendebeginn ein- oder ausblenden.',
+			options: [
+				{ id: 'modus', type: 'dropdown', label: 'Aktion', default: 'toggle', choices: [
+					{ id: 'toggle', label: 'Umschalten' },
+					{ id: 'an', label: 'Einblenden' },
+					{ id: 'aus', label: 'Ausblenden' },
+				] },
+			],
+			callback: async (a) => steuere(`/api/countdown/${a.options.modus || 'toggle'}`),
+		},
+		countdown_start: {
+			name: 'Countdown stellen',
+			description: 'Setzt die Zielzeit des Countdowns sofort (wie „Bestätigen“ im Editor): in X Minuten oder um eine feste Uhrzeit.',
+			options: [
+				{ id: 'art', type: 'dropdown', label: 'Bis', default: 'minuten', choices: [
+					{ id: 'minuten', label: 'In X Minuten' },
+					{ id: 'uhrzeit', label: 'Um Uhrzeit' },
+				] },
+				{ id: 'minuten', type: 'number', label: 'Minuten', default: 10, min: 1, max: 1440, isVisibleExpression: `$(options:art) == 'minuten'` },
+				{ id: 'uhrzeit', type: 'textinput', label: 'Uhrzeit (HH:MM)', default: '18:00', isVisibleExpression: `$(options:art) == 'uhrzeit'` },
+				{ id: 'an', type: 'checkbox', label: 'Tafel gleich einblenden', default: false },
+			],
+			callback: async (a) => {
+				const o = a.options
+				const wert = o.art === 'uhrzeit' ? `uhrzeit=${encodeURIComponent(String(o.uhrzeit || '').trim())}` : `minuten=${Number(o.minuten) || 10}`
+				await steuere(`/api/countdown/start?${wert}${o.an ? '&an=1' : ''}`)
+			},
+		},
 	}
 }
 
@@ -174,6 +220,13 @@ export function feedbacks({ grafiken, zustand }) {
 			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
 			options: [],
 			callback: () => !!zustand().live?.spendenEcke,
+		},
+		countdown: {
+			type: 'boolean',
+			name: 'Countdown-Tafel ist an',
+			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
+			options: [],
+			callback: () => !!zustand().live?.countdown,
 		},
 	}
 }
@@ -303,6 +356,30 @@ export function presets(grafiken, label) {
 		steps: [{ down: [{ actionId: 'spendenecke', options: { modus: 'toggle' } }], up: [] }],
 		feedbacks: [{ feedbackId: 'spendenecke', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
 	})
+	defs.countdown = taste({
+		name: 'Countdown-Tafel an/aus (zeigt die Restzeit)',
+		keywords: ['Countdown', 'Start', 'Uhr'],
+		icon: 'countdown',
+		text: `$(${label}:countdown)`,
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
+		vorschau: '12:34',
+		steps: [{ down: [{ actionId: 'countdown', options: { modus: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'countdown', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
+	for (const min of [5, 10, 15]) {
+		defs[`countdown_${min}`] = taste({
+			name: `Countdown auf ${min} Minuten stellen`,
+			keywords: ['Countdown', 'Minuten'],
+			icon: 'countdown',
+			text: `${min} MIN`,
+			color: FARBE.creme,
+			bgcolor: FARBE.nachtHell,
+			steps: [{ down: [{ actionId: 'countdown_start', options: { art: 'minuten', minuten: min, uhrzeit: '18:00', an: false } }], up: [] }],
+			feedbacks: [],
+		})
+	}
+
 	defs.anzeige_live = taste({
 		name: 'Anzeige: was ist live?',
 		icon: 'live',
@@ -328,6 +405,7 @@ export function presets(grafiken, label) {
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
 		{ id: 'vollbild', name: 'Vollbild-Grafiken', description: 'QR-Code, Spendenstand, Pause, Ende', definitions: vollbilder },
 		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'anzeige_live', 'anzeige_spenden'] },
+		{ id: 'countdown', name: 'Countdown', description: 'Tafel ein/aus mit Restzeit, Countdown auf 5/10/15 Minuten stellen', definitions: ['countdown', 'countdown_5', 'countdown_10', 'countdown_15'] },
 	]
 	return { struktur, defs }
 }

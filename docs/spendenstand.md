@@ -19,7 +19,7 @@ Beim ersten Start steht der Spendenstand auf 0 € und es ist kein Spendenziel g
 
 Ein kleines Feld mit dem aktuellen Spendenstand und einem Fortschrittsbalken bis zum Spendenziel, in einer Ecke der OBS-Ausgabe. Es läuft unabhängig von den Bauchbinden und kann den ganzen Abend stehen bleiben.
 
-- **Ein- und ausblenden**: im Editor rechts mit **Spendenstand-Ecke**, auf dem Stream Deck mit der Taste **SPENDEN ECKE** (Companion-Modul ab 1.3.0, rot, solange an) oder per `GET /api/spendenecke/toggle` (auch `/an` und `/aus`).
+- **Ein- und ausblenden**: im Editor rechts mit **Spendenstand-Ecke**, auf dem Stream Deck mit der Taste **SPENDEN ECKE** (Companion-Modul ab 1.5.0, rot, solange an) oder per `GET /api/spendenecke/toggle` (auch `/an` und `/aus`).
 - **Einstellen** (⚙ Einstellungen → „Spendenstand-Ecke“): welche Ecke, die Überschrift (Standard „Bisher gespendet“) und ob der Balken mit Skala erscheint. Die Skala geht von 0 bis zum Spendenziel, mit Strichen bei 25, 50 und 75 %. Ohne Spendenziel zeigt die Ecke nur den Betrag.
 - Neue Spenden zählen sichtbar hoch, der Balken wächst mit.
 - Hinter Vollbildern blendet sich die Ecke von selbst aus und kommt danach wieder. Steht sie **unten links**, weicht sie außerdem den Bauchbinden aus. **Oben rechts** rutscht sie unter die Logo-Ecke, wenn die an ist.

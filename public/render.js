@@ -219,5 +219,59 @@
     el.querySelectorAll('[data-betrag]').forEach((n) => { n.dataset.wert = s.gesamt; });
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke };
+
+  // ----- Countdown to the start of the broadcast (fullscreen, with golden bokeh lights) -----
+  /** "12:34", or "1:02:03" from one hour on. Every digit in its own fixed-width box so nothing jitters. */
+  function countdownText(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sek = s % 60;
+    const zz = (n) => String(n).padStart(2, '0');
+    return h ? `${h}:${zz(m)}:${zz(sek)}` : `${zz(m)}:${zz(sek)}`;
+  }
+  const ziffern = (t) => [...t].map((c) => (c === ':' ? '<b class="cd-sep">:</b>' : `<b>${c}</b>`)).join('');
+  function bokeh() {
+    let seed = 1312, out = '';
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const licht = (gr, a, t, art) => {
+      const d = -rnd() * t;
+      out += `<i class="${art}" style="--s:${gr.toFixed(0)}px;--a:${a.toFixed(2)};--t:${t.toFixed(0)}s;--dx:${((rnd() - .5) * 260).toFixed(0)}px;left:${(rnd() * 100).toFixed(1)}%;animation-delay:${d.toFixed(1)}s,${(-rnd() * 4).toFixed(1)}s"></i>`;
+    };
+    for (let i = 0; i < 26; i++) licht(90 + rnd() * 220, .06 + rnd() * .14, 70 + rnd() * 50, 'gross');
+    for (let i = 0; i < 26; i++) licht(16 + rnd() * 34, .25 + rnd() * .35, 40 + rnd() * 30, 'mittel');
+    for (let i = 0; i < 70; i++) licht(3 + rnd() * 5, .55 + rnd() * .45, 26 + rnd() * 20, 'klein');
+    return `<div class="bokeh">${out}</div>`;
+  }
+  function countdownTafel(e) {
+    const c = e.countdown || {};
+    const el = document.createElement('div');
+    el.className = 'fs cd-tafel';
+    el.innerHTML = `<div class="fs-bg nacht"></div>${bokeh()}
+      <div class="cd-logo rise" style="--d:.3s"><div class="cd-b1 goldtext">THOMMYS</div><div class="cd-b2">Weihnachtskonzert</div><div class="cd-b3 goldtext">BENEFIZ-GALA</div></div>
+      <span class="fs-rule cd-rule"></span>
+      <div class="cd-uhr rise" style="--d:.7s">
+        <div class="cd-titel" data-cd-titel>${esc(c.titel)}</div>
+        <div class="cd-zeit goldtext" data-cd-zeit></div>
+        <div class="cd-los" data-cd-los>Gleich geht’s los</div>
+        <div class="cd-sub" data-cd-sub></div>
+      </div>
+      ${e.fusszeile ? `<div class="fs-foot rise" style="--d:1s">${esc(e.fusszeile)}</div>` : ''}`;
+    return el;
+  }
+  /** Updates digits and the start line; jetzt = current time on the server's clock. */
+  function countdownStellen(el, e, jetzt) {
+    const c = e.countdown || {};
+    const rest = c.ziel ? c.ziel - jetzt : 0;
+    const text = countdownText(rest);
+    const z = el.querySelector('[data-cd-zeit]');
+    if (z.dataset.text !== text) { z.innerHTML = ziffern(text); z.dataset.text = text; }
+    el.classList.toggle('cd-null', !!c.ziel && rest <= 0);
+    el.classList.toggle('cd-ohne', !c.ziel);
+    const t = el.querySelector('[data-cd-titel]');
+    if (t.textContent !== (c.titel || '')) t.textContent = c.titel || '';
+    const sub = c.ziel ? `Beginn ${new Date(c.ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : '';
+    const s = el.querySelector('[data-cd-sub]');
+    if (s.textContent !== sub) s.textContent = sub;
+  }
+
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke, countdownTafel, countdownStellen, countdownText };
 })(window);
