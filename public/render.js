@@ -160,25 +160,36 @@
   /** Everything that changes the corner's layout (not the amount, which updates in place). */
   function eckeSignatur(e) {
     const k = ecke(e);
-    return JSON.stringify([k.position, k.titel, k.skala, k.transparent, stand(e).ziel]);
+    // scale and transparent are not part of it: they switch with a transition on the same element
+    return JSON.stringify([k.position, k.titel, stand(e).ziel]);
   }
 
   function spendenEcke(e) {
     const k = ecke(e), s = stand(e), el = document.createElement('div');
     const rechts = /rechts$/.test(k.position);
-    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}${k.transparent ? ' se--transparent' : ''}`;
-    const skala = k.skala && s.ziel > 0;
-    if (!skala) el.classList.add('se--ohne-skala');
+    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}`;
+    const skala = s.ziel > 0; // the scale is always built when there is a goal and only hidden by class
     // ticks every 25 %; labels are thinned out for long numbers so they never overlap the goal
     const laenge = zahl(s.ziel).length;
     const stufen = laenge <= 5 ? [0, 25, 50, 75, 100] : laenge <= 7 ? [0, 25, 50, 100] : [0, 50, 100];
     const marken = stufen.map((p) => `<span class="se-marke${p === 0 ? ' erste' : p === 100 ? ' letzte' : ''}" style="left:${p}%">${zahl((s.ziel * p) / 100)}</span>`).join('');
-    el.innerHTML = `<div class="se-bar"></div><div class="se-panel"><span class="se-line"></span>
+    el.innerHTML = `<div class="se-bar"></div><div class="se-panel"><span class="se-kasten"></span><span class="se-line"></span>
       <div class="se-kopf"><span class="se-titel">${esc(k.titel)}</span>${skala ? '<span class="se-prozent" data-prozent>' + Math.floor(s.prozent) + ' %</span>' : ''}</div>
       <div class="se-betrag goldtext" data-betrag>${euro(s.gesamt)}</div>
       ${skala ? `<div class="se-skala"><div class="se-track"><div class="se-fill" data-fill></div>${[25, 50, 75].map((p) => `<i style="left:${p}%"></i>`).join('')}</div><div class="se-marken">${marken}</div></div>` : ''}
     </div>`;
+    eckeOptionen(el, e);
     return el;
+  }
+
+  /** Applies scale / transparent as classes, so CSS can animate the change. Returns true if the scale just appeared. */
+  function eckeOptionen(el, e) {
+    const k = ecke(e);
+    const ohne = !(k.skala && stand(e).ziel > 0);
+    const kamDazu = el.classList.contains('se--ohne-skala') && !ohne;
+    el.classList.toggle('se--ohne-skala', ohne);
+    el.classList.toggle('se--transparent', !!k.transparent);
+    return kamDazu;
   }
 
   /** QR tile for the same corner; sits next to the donation corner when both are on. null without a link. */
@@ -285,5 +296,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke, spendenQr, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);
