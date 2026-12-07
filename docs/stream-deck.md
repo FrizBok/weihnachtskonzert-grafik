@@ -2,10 +2,10 @@
 
 ## Eigenes Companion-Modul (empfohlen)
 
-Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.1.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
+Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.2.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
 
 **Installieren (einmalig):**
-1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.1.0.tgz` auswählen.
+1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.2.0.tgz` auswählen.
 2. Unter **Connections** die Verbindung **Weihnachtskonzert Grafik** hinzufügen. Rechner `127.0.0.1` und Port `8080` eintragen, wenn alles auf einem PC läuft.
 3. Die Verbindung wird grün, sobald der Grafik-Server läuft.
 
@@ -16,7 +16,9 @@ Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5*
 
 Legst du im Editor eine Grafik an oder benennst sie um, ist sie sofort in den Presets. Belegte Tasten übernehmen neue Namen von selbst. Eine Hilfe steht in Companion direkt beim Modul (Fragezeichen-Symbol).
 
-**Icons:** Jede Taste hat ein kleines Piktogramm im Stil der Marke. Es zeigt in Goldlinien einen Mini-Bildschirm mit der Stelle, an der die Grafik erscheint. Eine Übersicht gibt es in `companion-modul/icons/vorschau.png`. Zum Ändern: `companion-modul/icons/generator.html` im Browser öffnen (über einen lokalen Webserver). Die Icons sind dort als SVG beschrieben. Danach die PNGs nach `src/icons.js` übernehmen und das Modul neu bauen.
+**Icons:** Jede Taste hat ein kleines Piktogramm im Stil der Marke. Es zeigt in Goldlinien einen Mini-Bildschirm mit der Stelle, an der die Grafik erscheint. Das Piktogramm sitzt oben, der Name hat darunter einen eigenen Bereich mit dunkler Kontur und wird bei langen Namen automatisch kleiner, damit er lesbar bleibt. Eine Übersicht gibt es in `companion-modul/icons/vorschau.png`. Zum Ändern: `companion-modul/icons/generator.html` im Browser öffnen (über einen lokalen Webserver). Die Icons sind dort als SVG beschrieben. Danach die PNGs nach `src/icons.js` übernehmen und das Modul neu bauen.
+
+**Nach einem Update des Moduls:** Companion kopiert das Aussehen einer Taste beim Hineinziehen. Damit schon belegte Tasten das neue Aussehen bekommen, die Tasten einmal neu aus den Presets aufs Stream Deck ziehen. Neue Version im Modules-Bereich importieren und bei der Verbindung die neue Version auswählen, falls Companion nicht von selbst umstellt.
 
 Neu bauen (nur nach Änderungen am Modul, braucht Internet): im Ordner `companion-modul` `npm install` und `npm run package` ausführen. Am besten in einer Kopie außerhalb des NAS-Ordners, damit `node_modules` nicht synchronisiert wird.
 

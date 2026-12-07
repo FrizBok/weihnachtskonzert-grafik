@@ -4,15 +4,21 @@
 <meta charset="utf-8">
 <title>Companion-Icons – Weihnachtskonzert</title>
 <style>
-  /* Icon generator: renders the SVG pictograms to 72×72 PNGs for Companion buttons.
+  /* Icon generator: renders the SVG pictograms to small 5:3 PNGs (200×120) for Companion buttons.
+     The PNG holds only the pictogram, so on the button it sits in the upper part and the label gets
+     its own area below it (layout: LAYOUT in ../src/definitionen.js).
      Open in a browser; the result is shown as previews and as base64 in window.ICON_PNGS. */
   body{margin:0;padding:24px;background:#070e22;color:#f3e6c6;font:14px Montserrat,Arial,sans-serif}
   h1{font:600 14px Montserrat,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#e2bb66}
   .grid{display:flex;flex-wrap:wrap;gap:18px}
   figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#b9ac8c}
-  .btn{width:72px;height:72px;border-radius:6px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #22356a}
-  .btn img{position:absolute;left:0;top:0}
-  .btn span{position:absolute;left:2px;right:2px;bottom:3px;text-align:center;font:600 10px Arial,sans-serif;color:#f3e6c6;line-height:1.1}
+  /* preview of a Companion button at 2× (72 px button = 144 px here), with Companion's top bar */
+  .btn{width:144px;height:144px;border-radius:8px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #22356a;background:#000}
+  .btn .bar{position:absolute;left:0;right:0;top:0;height:28px;background:#000;color:#9aa;font:12px Arial,sans-serif;padding:7px 8px;box-sizing:border-box}
+  .btn .inhalt{position:absolute;left:0;right:0;top:28px;bottom:0}
+  .btn img{position:absolute;object-fit:contain}
+  .btn span{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font:700 22px/1.15 Arial,sans-serif;overflow:hidden;
+    text-shadow:-1px -1px 0 #0a1430,1px -1px 0 #0a1430,-1px 1px 0 #0a1430,1px 1px 0 #0a1430}
 </style>
 </head>
 <body>
@@ -83,15 +89,16 @@ const DEFS = `<defs>
   <radialGradient id="coin" cx=".4" cy=".35"><stop offset="0" stop-color="#fff3c9"/><stop offset=".55" stop-color="#e2bb66"/><stop offset="1" stop-color="#c9973f"/></radialGradient>
 </defs>`;
 
-// drawn on a 72 grid, scaled up 22 % around the icon centre so it fills the upper part of the button
-const svgVon = (name, groesse) => `<svg xmlns="http://www.w3.org/2000/svg" width="${groesse}" height="${groesse}" viewBox="0 0 72 72">${DEFS}<g transform="translate(36 19.5) scale(1.22) translate(-36 -19.5)">${ICONS[name]}</g></svg>`;
+// Drawn on a 72 grid; only the pictogram's own box (x 11–61, y 4.5–34.5) goes into the PNG.
+const BREITE = 200, HOEHE = 120;
+const svgVon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" width="${BREITE}" height="${HOEHE}" viewBox="11 4.5 50 30">${DEFS}${ICONS[name]}</svg>`;
 
-function zuPng(svg, groesse) {
+function zuPng(svg) {
   return new Promise((ok, fehler) => {
     const img = new Image();
     img.onload = () => {
-      const cv = document.createElement('canvas'); cv.width = cv.height = groesse;
-      cv.getContext('2d').drawImage(img, 0, 0, groesse, groesse);
+      const cv = document.createElement('canvas'); cv.width = BREITE; cv.height = HOEHE;
+      cv.getContext('2d').drawImage(img, 0, 0, BREITE, HOEHE);
       ok(cv.toDataURL('image/png'));
     };
     img.onerror = fehler;
@@ -99,18 +106,25 @@ function zuPng(svg, groesse) {
   });
 }
 
+// Same areas as LAYOUT in ../src/definitionen.js (percent of the area below the top bar)
+const LAYOUT = { icon: { x: 10, y: 4, width: 80, height: 38 }, text: { x: 2, y: 44, width: 96, height: 55 } };
+const lage = (b) => `left:${b.x}%;top:${b.y}%;width:${b.width}%;height:${b.height}%`;
+
 async function los() {
   const pngs = {};
-  for (const name of Object.keys(ICONS)) pngs[name] = (await zuPng(svgVon(name, 72), 72)).split(',')[1];
+  for (const name of Object.keys(ICONS)) pngs[name] = (await zuPng(svgVon(name))).split(',')[1];
   window.ICON_PNGS = pngs;
-  window.ICON_SVGS = Object.fromEntries(Object.keys(ICONS).map((n) => [n, svgVon(n, 72)]));
+  window.ICON_SVGS = Object.fromEntries(Object.keys(ICONS).map((n) => [n, svgVon(n)]));
 
   // preview: each icon as a button, normal and live (red)
   const grid = document.getElementById('grid');
   for (const [name, b64] of Object.entries(pngs)) {
     for (const bg of ['#0a1430', name.startsWith('fs-') ? '#13234d' : null, '#e0453a'].filter(Boolean)) {
       const f = document.createElement('figure');
-      f.innerHTML = `<div class="btn" style="background:${bg}"><img src="data:image/png;base64,${b64}" width="72" height="72" alt=""><span>${LABEL[name]}</span></div>${name}`;
+      const farbe = bg === '#e0453a' ? '#ffffff' : ['logo', 'spenden'].includes(name) ? '#e2bb66' : '#f3e6c6';
+      f.innerHTML = `<div class="btn"><div class="bar">1/1</div><div class="inhalt" style="background:${bg}">
+        <img src="data:image/png;base64,${b64}" style="${lage(LAYOUT.icon)}" alt="">
+        <span style="${lage(LAYOUT.text)};color:${farbe}">${LABEL[name]}</span></div></div>${name}`;
       grid.appendChild(f);
     }
   }
