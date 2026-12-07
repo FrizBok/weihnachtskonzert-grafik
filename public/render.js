@@ -123,9 +123,7 @@
       c.lineTo(cx + Math.cos(w) * rr, cy + Math.sin(w) * rr);
     }
     c.closePath();
-    const g = c.createLinearGradient(cx, cy - r, cx, cy + r);
-    g.addColorStop(0, '#fbeab4'); g.addColorStop(0.45, '#e2bb66'); g.addColorStop(1, '#c9973f');
-    c.fillStyle = g; c.strokeStyle = g;
+    c.fillStyle = c.strokeStyle = '#e2bb66'; // flat gold, no gradient
     c.lineJoin = 'round'; c.lineWidth = r * 0.16;
     c.fill(); c.stroke();
   }
