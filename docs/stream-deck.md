@@ -11,7 +11,7 @@ Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5*
 
 **Tasten belegen:** Unter **Buttons → Presets → Weihnachtskonzert Grafik** stehen die Gruppen *Bauchbinden*, *Vollbild-Grafiken* und *Steuerung & Anzeigen*. Eine Taste einfach aufs Stream Deck ziehen.
 - Grafik-Tasten: drücken blendet ein, nochmal drücken blendet aus. Rot, solange live.
-- **AUS** blendet alles aus, **LOGO** schaltet die Logo-Ecke (rot, wenn an), **SPENDEN ECKE** den Spendenstand mit Skala in der Ecke (rot, wenn an).
+- **AUS** blendet alles aus, **LOGO** schaltet die Logo-Ecke (rot, wenn an), **SPENDEN ECKE** den Spendenstand mit Skala in der Ecke und **QR ECKE** den Spenden-QR-Code unten links (rot, wenn an). **SKALA** und **TRANSPARENT** ändern das Aussehen der Spendenstand-Ecke (gold, wenn an).
 - Anzeige-Tasten zeigen, was gerade live ist, und den Spendenstand.
 
 Legst du im Editor eine Grafik an oder benennst sie um, ist sie sofort in den Presets. Belegte Tasten übernehmen neue Namen von selbst. Eine Hilfe steht in Companion direkt beim Modul (Fragezeichen-Symbol).
@@ -42,6 +42,9 @@ Pro Taste eine Press-Aktion **Generic HTTP: GET** mit dem Pfad:
 | Spendenstand-Ecke an/aus | `/api/spendenecke/toggle` |
 | Countdown-Tafel an/aus | `/api/countdown/toggle` |
 | Countdown auf 10 Minuten | `/api/countdown/start?minuten=10` |
+| QR-Code-Ecke an/aus | `/api/spendenqr/toggle` |
+| Skala an/aus | `/api/spendenecke/skala/toggle` |
+| Transparent an/aus | `/api/spendenecke/transparent/toggle` |
 
 Ohne `?toggle` blendet die Taste nur ein. Weitere Pfade: `/api/logo/an`, `/api/logo/aus`, `/api/spendenecke/an`, `/api/spendenecke/aus`.
 

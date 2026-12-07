@@ -83,7 +83,7 @@ export default class WeihnachtskonzertGrafik extends InstanceBase {
 		// rebuild definitions only when graphics were added, removed or renamed
 		if (def.listenSignatur(this.grafiken()) !== this.signatur) this.aktualisiereDefinitionen()
 		this.setVariableValues(def.variablenWerte(this.zustand, this.verbunden, this.jetzt()))
-		this.checkFeedbacks('live', 'irgendwas_live', 'logo', 'spendenecke', 'countdown')
+		this.checkFeedbacks('live', 'irgendwas_live', 'logo', 'spendenecke', 'spendenqr', 'ecke_option', 'countdown')
 	}
 
 	/** current time on the graphics server's clock */

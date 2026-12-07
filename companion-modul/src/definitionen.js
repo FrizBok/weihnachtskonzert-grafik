@@ -58,6 +58,7 @@ export function variablenDefinitionen(grafiken) {
 		countdown: { name: 'Countdown: verbleibende Zeit, z. B. 12:34 (leer, wenn keine Zeit gesetzt)' },
 		countdown_bis: { name: 'Countdown: Zielzeit, z. B. 18:00' },
 		countdown_tafel: { name: 'Countdown-Tafel ("an" / "aus")' },
+		spendenqr: { name: 'QR-Code-Ecke ("an" / "aus")' },
 		spendenstand: { name: 'Spendenstand formatiert, z. B. 12.480 €' },
 		spendenstand_zahl: { name: 'Spendenstand als Zahl' },
 		verbunden: { name: 'Verbindung zum Grafik-Server ("ja" / "nein")' },
@@ -80,6 +81,7 @@ export function variablenWerte(z, verbunden, jetzt = Date.now()) {
 		countdown: countdownText(ziel, jetzt),
 		countdown_bis: ziel ? new Date(ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '',
 		countdown_tafel: z.live?.countdown ? 'an' : 'aus',
+		spendenqr: z.live?.spendenQr ? 'an' : 'aus',
 		spendenstand: euro(gesamt),
 		spendenstand_zahl: gesamt,
 		verbunden: verbunden ? 'ja' : 'nein',
@@ -93,6 +95,12 @@ export function variablenWerte(z, verbunden, jetzt = Date.now()) {
  * @param {() => object[]} ctx.grafiken current graphics
  * @param {(pfad: string) => Promise<void>} ctx.steuere sends a request to the graphics server
  */
+const MODUS = { id: 'modus', type: 'dropdown', label: 'Aktion', default: 'toggle', choices: [
+	{ id: 'toggle', label: 'Umschalten' },
+	{ id: 'an', label: 'Einblenden' },
+	{ id: 'aus', label: 'Ausblenden' },
+] }
+
 export function aktionen({ grafiken, steuere }) {
 	const auswahl = grafikAuswahl(grafiken())
 	return {
@@ -170,6 +178,24 @@ export function aktionen({ grafiken, steuere }) {
 				await steuere(`/api/countdown/start?${wert}${o.an ? '&an=1' : ''}`)
 			},
 		},
+		spendenqr: {
+			name: 'QR-Code-Ecke',
+			description: 'Spenden-QR-Code in einer Ecke der Ausgabe (Standard unten links, weicht Bauchbinden aus).',
+			options: [MODUS],
+			callback: async (a) => steuere(`/api/spendenqr/${a.options.modus || 'toggle'}`),
+		},
+		ecke_option: {
+			name: 'Spendenstand-Ecke: Skala / Transparent',
+			description: 'Schaltet die Skala mit Spendenziel oder den transparenten Stil (ohne Hintergrundkasten) live um.',
+			options: [
+				{ id: 'option', type: 'dropdown', label: 'Einstellung', default: 'skala', choices: [
+					{ id: 'skala', label: 'Skala mit Spendenziel' },
+					{ id: 'transparent', label: 'Transparent (ohne Kasten)' },
+				] },
+				MODUS,
+			],
+			callback: async (a) => steuere(`/api/spendenecke/${a.options.option === 'transparent' ? 'transparent' : 'skala'}/${a.options.modus || 'toggle'}`),
+		},
 	}
 }
 
@@ -227,6 +253,28 @@ export function feedbacks({ grafiken, zustand }) {
 			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
 			options: [],
 			callback: () => !!zustand().live?.countdown,
+		},
+		spendenqr: {
+			type: 'boolean',
+			name: 'QR-Code-Ecke ist an',
+			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
+			options: [],
+			callback: () => !!zustand().live?.spendenQr,
+		},
+		ecke_option: {
+			type: 'boolean',
+			name: 'Spendenstand-Ecke: Skala / Transparent ist an',
+			defaultStyle: { bgcolor: FARBE.gold, color: FARBE.nacht },
+			options: [
+				{ id: 'option', type: 'dropdown', label: 'Einstellung', default: 'skala', choices: [
+					{ id: 'skala', label: 'Skala mit Spendenziel' },
+					{ id: 'transparent', label: 'Transparent (ohne Kasten)' },
+				] },
+			],
+			callback: (fb) => {
+				const k = zustand().daten?.einstellungen?.spendenEcke || {}
+				return fb.options.option === 'transparent' ? k.transparent === true : k.skala !== false
+			},
 		},
 	}
 }
@@ -380,6 +428,29 @@ export function presets(grafiken, label) {
 		})
 	}
 
+	defs.spendenqr = taste({
+		name: 'QR-Code-Ecke an/aus',
+		keywords: ['QR', 'Spenden'],
+		icon: 'fs-qr',
+		text: 'QR ECKE',
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
+		steps: [{ down: [{ actionId: 'spendenqr', options: { modus: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'spendenqr', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
+	for (const [option, text, icon] of [['skala', 'SKALA', 'fs-stand'], ['transparent', 'TRANSPARENT', 'spenden']]) {
+		defs[`ecke_${option}`] = taste({
+			name: `Spendenstand-Ecke: ${option === 'skala' ? 'Skala' : 'Transparent'} an/aus`,
+			keywords: ['Spenden', option],
+			icon,
+			text,
+			color: FARBE.creme,
+			bgcolor: FARBE.nacht,
+			steps: [{ down: [{ actionId: 'ecke_option', options: { option, modus: 'toggle' } }], up: [] }],
+			// gold = setting is on (not red: it is a look, not something on air)
+			feedbacks: [{ feedbackId: 'ecke_option', options: { option }, bgcolor: FARBE.gold, color: FARBE.nacht }],
+		})
+	}
 	defs.anzeige_live = taste({
 		name: 'Anzeige: was ist live?',
 		icon: 'live',
@@ -404,7 +475,7 @@ export function presets(grafiken, label) {
 	const struktur = [
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
 		{ id: 'vollbild', name: 'Vollbild-Grafiken', description: 'QR-Code, Spendenstand, Pause, Ende', definitions: vollbilder },
-		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'anzeige_live', 'anzeige_spenden'] },
+		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'spendenqr', 'ecke_skala', 'ecke_transparent', 'anzeige_live', 'anzeige_spenden'] },
 		{ id: 'countdown', name: 'Countdown', description: 'Tafel ein/aus mit Restzeit, Countdown auf 5/10/15 Minuten stellen', definitions: ['countdown', 'countdown_5', 'countdown_10', 'countdown_15'] },
 	]
 	return { struktur, defs }

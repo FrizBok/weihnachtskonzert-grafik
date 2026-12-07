@@ -264,6 +264,12 @@ $('#btnOff').addEventListener('click', ausblenden);
 $('#btnBug').addEventListener('click', () => api('POST', '/api/live', { bug: !server.live.bug }).catch((e) => toast(e.message, true)));
 $('#btnCountdown').addEventListener('click', () => api('POST', '/api/live', { countdown: !server.live.countdown }).catch((e) => toast(e.message, true)));
 $('#btnEcke').addEventListener('click', () => api('POST', '/api/live', { spendenEcke: !server.live.spendenEcke }).catch((e) => toast(e.message, true)));
+$('#btnQr').addEventListener('click', () => {
+  if (!server.live.spendenQr && !server.daten.einstellungen.spenden.link) { toast('Erst in den Einstellungen einen Spendenlink eintragen.', true); return; }
+  api('POST', '/api/live', { spendenQr: !server.live.spendenQr }).catch((e) => toast(e.message, true));
+});
+$('#btnSkala').addEventListener('click', () => api('GET', '/api/spendenecke/skala/toggle').catch((e) => toast(e.message, true)));
+$('#btnTransparent').addEventListener('click', () => api('GET', '/api/spendenecke/transparent/toggle').catch((e) => toast(e.message, true)));
 
 function renderLive() {
   const { live, daten } = server;
@@ -277,6 +283,11 @@ function renderLive() {
   $('#btnCountdown').classList.toggle('is-on', !!live.countdown);
   $('#btnCountdown').textContent = live.countdown ? 'Countdown-Tafel an' : 'Countdown-Tafel aus';
   renderCountdown();
+  $('#btnQr').classList.toggle('is-on', !!live.spendenQr);
+  $('#btnQr').textContent = live.spendenQr ? 'QR-Code-Ecke an' : 'QR-Code-Ecke aus';
+  const ek = WK.ecke(server.daten.einstellungen);
+  $('#btnSkala').classList.toggle('is-on', !!ek.skala);
+  $('#btnTransparent').classList.toggle('is-on', !!ek.transparent);
   const sel = auswahl && grafik(auswahl);
   $('#btnTake').disabled = !sel;
   $('#btnTake').textContent = sel && istDirty() ? 'Speichern & einblenden' : 'Einblenden';

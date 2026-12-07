@@ -44,7 +44,10 @@ function normalisiere(d) {
   companion.kuerzelVergeben(d.grafiken);
   if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
-  d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(d.einstellungen.spendenEcke || {}) });
+  const alt = d.einstellungen.spendenEcke;
+  // the first version stored "oben-links" as default without a "transparent" field: move it to the new default corner
+  if (alt && !('transparent' in alt) && alt.position === 'oben-links') alt.position = SPENDEN_ECKE.position;
+  d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(alt || {}) });
   d.einstellungen.countdown = countdown.normalisiere(d.einstellungen.countdown);
   return d;
 }
@@ -52,13 +55,15 @@ function normalisiere(d) {
 const ECKEN = ['oben-links', 'oben-rechts', 'unten-rechts', 'unten-links'];
 function pruefeEcke(e) {
   if (!ECKEN.includes(e.position)) e.position = SPENDEN_ECKE.position;
+  if (!ECKEN.includes(e.qrPosition)) e.qrPosition = SPENDEN_ECKE.qrPosition;
   if (typeof e.titel !== 'string') e.titel = SPENDEN_ECKE.titel;
   e.skala = e.skala !== false;
+  e.transparent = e.transparent === true;
   return e;
 }
 
 let daten = normalisiere(ladeDaten());
-const live = { aktiv: null, seit: null, bug: false, spendenEcke: false, countdown: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
+const live = { aktiv: null, seit: null, bug: false, spendenEcke: false, spendenQr: false, countdown: false, spendenStatus: { ok: true, zeit: null, meldung: 'Manuell' }, companionStatus: { ok: true, zeit: null, meldung: 'Aus' } };
 let holdTimer = null;
 
 // ---------- server-sent events ----------
@@ -211,10 +216,12 @@ async function route(req, res) {
   if (p === '/api/daten' && m === 'PUT') {
     const neu = await body(req);
     pruefeDaten(neu);
-    // The donation total is owned by /api/spendenstand and the poller, never by an editor save.
+    // The donation total is owned by /api/spendenstand and the poller, never by an editor save;
+    // the donation corner's look by the settings page and /api/spendenecke/…
     neu.einstellungen.spenden.betrag = daten.einstellungen.spenden.betrag;
     // The countdown is owned by /api/countdown (set only on „Bestätigen“).
     neu.einstellungen.countdown = daten.einstellungen.countdown;
+    neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
     normalisiere(neu);
     const quelleAlt = JSON.stringify(daten.einstellungen.spenden.quelle);
     daten = neu;
@@ -278,6 +285,7 @@ async function route(req, res) {
     if ('bug' in b) live.bug = !!b.bug;
     if ('spendenEcke' in b) live.spendenEcke = !!b.spendenEcke;
     if ('countdown' in b) live.countdown = !!b.countdown;
+    if ('spendenQr' in b) live.spendenQr = !!b.spendenQr;
     if ('aktiv' in b) {
       const g = b.aktiv ? finde(b.aktiv) : null;
       if (b.aktiv && !g) return json(res, 404, { fehler: 'Grafik nicht gefunden.' });
@@ -297,6 +305,20 @@ async function route(req, res) {
     live.bug = r[2] === 'toggle' ? !live.bug : r[2] === 'an' || r[2] === 'on';
     sendeZustand();
     return json(res, 200, { ok: true, bug: live.bug });
+  }
+  // QR code in a corner (default bottom left), next to the donation corner if both share a corner
+  if ((r = p.match(/^\/api\/(spendenqr|qr)\/(an|aus|on|off|toggle)$/))) {
+    live.spendenQr = r[2] === 'toggle' ? !live.spendenQr : r[2] === 'an' || r[2] === 'on';
+    sendeZustand();
+    return json(res, 200, { ok: true, spendenQr: live.spendenQr, link: !!daten.einstellungen.spenden.link });
+  }
+  // Donation corner options, switchable live (and saved): scale with goal, transparent (no box)
+  if ((r = p.match(/^\/api\/spendenecke\/(skala|transparent)\/(an|aus|on|off|toggle)$/))) {
+    const e = daten.einstellungen.spendenEcke;
+    e[r[1]] = r[2] === 'toggle' ? !e[r[1]] : r[2] === 'an' || r[2] === 'on';
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, [r[1]]: e[r[1]] });
   }
   // Donation corner: total with progress bar towards the goal, in a corner of the output
   if ((r = p.match(/^\/api\/(spendenecke|donations)\/(an|aus|on|off|toggle)$/))) {

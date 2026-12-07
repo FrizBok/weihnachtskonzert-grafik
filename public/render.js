@@ -152,7 +152,7 @@
   }
 
   // ----- donation corner (Spendenstand mit Skala), switched on/off independently of the graphics -----
-  const ECKE_STANDARD = { position: 'oben-links', titel: 'Bisher gespendet', skala: true };
+  const ECKE_STANDARD = { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links' };
   const ecke = (e) => Object.assign({}, ECKE_STANDARD, (e && e.spendenEcke) || {});
   /** 25000 → "25.000" (scale marks; the amount above carries the € sign) */
   const zahl = (n) => fmt.format(Math.round(n));
@@ -160,14 +160,15 @@
   /** Everything that changes the corner's layout (not the amount, which updates in place). */
   function eckeSignatur(e) {
     const k = ecke(e);
-    return JSON.stringify([k.position, k.titel, k.skala, stand(e).ziel]);
+    return JSON.stringify([k.position, k.titel, k.skala, k.transparent, stand(e).ziel]);
   }
 
   function spendenEcke(e) {
     const k = ecke(e), s = stand(e), el = document.createElement('div');
     const rechts = /rechts$/.test(k.position);
-    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}`;
+    el.className = `se se--${k.position}${rechts ? ' se--rechts' : ''}${k.transparent ? ' se--transparent' : ''}`;
     const skala = k.skala && s.ziel > 0;
+    if (!skala) el.classList.add('se--ohne-skala');
     // ticks every 25 %; labels are thinned out for long numbers so they never overlap the goal
     const laenge = zahl(s.ziel).length;
     const stufen = laenge <= 5 ? [0, 25, 50, 75, 100] : laenge <= 7 ? [0, 25, 50, 100] : [0, 50, 100];
@@ -179,6 +180,17 @@
     </div>`;
     return el;
   }
+
+  /** QR tile for the same corner; sits next to the donation corner when both are on. null without a link. */
+  function spendenQr(e) {
+    const link = e && e.spenden && e.spenden.link;
+    if (!link) return null;
+    const k = ecke(e), el = document.createElement('div');
+    el.className = `sq sq--${k.qrPosition}`;
+    el.innerHTML = `<div class="sq-kachel"><canvas data-qr></canvas><div class="sq-text">Jetzt spenden</div></div>`;
+    return el;
+  }
+  const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link]);
 
   /** After the element is in the DOM: draw QR codes and set progress bar width. */
   function fertigstellen(el, e, fuellVerzoegerung) {
@@ -273,5 +285,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, ecke, spendenQr, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);

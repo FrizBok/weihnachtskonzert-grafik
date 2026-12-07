@@ -30,6 +30,7 @@ let aktuell = null;          // { id, el, sig }
 let einst = null;
 let eckeEl = null, eckeSig = null;   // donation corner (Spendenstand mit Skala)
 let cdEl = null, uhrVersatz = 0;     // countdown board; server clock minus this clock
+let qrEl = null, qrSig = null;       // QR tile in a corner
 
 const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile]);
 
@@ -114,6 +115,37 @@ function zeigeEcke(live, g, vollbild, altEinst) {
   }
   eckeEl.classList.toggle('on', an);
   eckeEl.classList.toggle('unter-logo', bug.classList.contains('on'));
+  zeigeQr(live, g, vollbild, an);
+}
+
+// QR tile: same rules as the donation corner; when both share a corner it moves next to it.
+function zeigeQr(live, g, vollbild, eckeAn) {
+  const k = WK.ecke(einst);
+  const sig = WK.qrSignatur(einst);
+  if (qrSig !== sig) {
+    const war = qrEl && qrEl.classList.contains('on');
+    qrEl?.remove();
+    qrEl = WK.spendenQr(einst);
+    qrSig = sig;
+    if (qrEl) {
+      qrEl.classList.add('static');
+      if (war) qrEl.classList.add('on');
+      stage.insertBefore(qrEl, bug);
+      WK.fertigstellen(qrEl, einst, 0);
+      qrEl.offsetWidth;
+      qrEl.classList.remove('static');
+    }
+  }
+  if (!qrEl) return; // no donation link set
+  const verdeckt = vollbild || (k.qrPosition === 'unten-links' && !!g);
+  qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
+  const neben = eckeAn && k.qrPosition === k.position;
+  qrEl.classList.toggle('neben', neben);
+  // horizontal offset: corner position + width of the donation corner + gap
+  const seite = /rechts$/.test(k.qrPosition) ? 'right' : 'left';
+  qrEl.style.left = qrEl.style.right = '';
+  if (neben) qrEl.style[seite] = (parseFloat(getComputedStyle(eckeEl)[seite]) + eckeEl.offsetWidth + 24) + 'px';
+  qrEl.classList.toggle('unter-logo', bug.classList.contains('on'));
 }
 
 // Countdown board: lies under all other graphics, counts down to the confirmed target time.

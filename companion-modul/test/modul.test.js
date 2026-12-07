@@ -20,7 +20,7 @@ const beispiel = {
 		],
 		einstellungen: { spenden: { betrag: 12480, zusatz: 20 } },
 	},
-	live: { aktiv: 'b', bug: true, spendenEcke: true },
+	live: { aktiv: 'b', bug: true, spendenEcke: true, spendenQr: true },
 }
 
 test('variables reflect live state and donation total', () => {
@@ -30,6 +30,7 @@ test('variables reflect live state and donation total', () => {
 	assert.strictEqual(w.live_typ, 'Vollbild')
 	assert.strictEqual(w.logo, 'an')
 	assert.strictEqual(w.spendenecke, 'an')
+	assert.strictEqual(w.spendenqr, 'an')
 	assert.strictEqual(w.spendenstand, '12.500 €')
 	assert.strictEqual(w['name_thommy'], 'Thommy')
 	assert.ok('name_vollbild-qr' in def.variablenDefinitionen(beispiel.daten.grafiken))
@@ -43,6 +44,9 @@ test('feedbacks follow the live graphic', () => {
 	assert.strictEqual(fb.irgendwas_live.callback({ options: { art: 'vollbild' } }), true)
 	assert.strictEqual(fb.logo.callback({ options: {} }), true)
 	assert.strictEqual(fb.spendenecke.callback({ options: {} }), true)
+	assert.strictEqual(fb.spendenqr.callback({ options: {} }), true)
+	assert.strictEqual(fb.ecke_option.callback({ options: { option: 'skala' } }), true, 'scale is on by default')
+	assert.strictEqual(fb.ecke_option.callback({ options: { option: 'transparent' } }), false)
 })
 
 const variante = (p, typ) => p.variants.find((v) => v.type === typ)
@@ -102,7 +106,11 @@ test('actions call the right server paths', async () => {
 	await a.aus.callback({ options: {} })
 	await a.logo.callback({ options: { modus: 'an' } })
 	await a.spendenecke.callback({ options: { modus: 'toggle' } })
-	assert.deepStrictEqual(pfade, ['/api/zeigen/thommy?toggle', '/api/zeigen/thommy', '/api/aus', '/api/logo/an', '/api/spendenecke/toggle'])
+	await a.spendenqr.callback({ options: { modus: 'an' } })
+	await a.ecke_option.callback({ options: { option: 'transparent', modus: 'toggle' } })
+	await a.ecke_option.callback({ options: { option: 'skala', modus: 'aus' } })
+	assert.deepStrictEqual(pfade, ['/api/zeigen/thommy?toggle', '/api/zeigen/thommy', '/api/aus', '/api/logo/an', '/api/spendenecke/toggle',
+		'/api/spendenqr/an', '/api/spendenecke/transparent/toggle', '/api/spendenecke/skala/aus'])
 })
 
 test('countdown: remaining time, feedback, actions and presets', async () => {
