@@ -229,7 +229,7 @@ a.btn{text-decoration:none}
 /* countdown control (column "Sendung") */
 .cd-steuer{display:flex;gap:6px;align-items:stretch}
 .cd-steuer .seg button{padding:5px 8px}
-.cd-steuer input{flex:1;min-width:0}
+.cd-steuer input{flex:1;min-width:56px}
 .cd-steuer input[hidden]{display:none}
 .cd-titel-in{width:100%;margin-top:8px}
 .cd-info{margin:8px 0;font-size:13px;color:var(--fg-dim);font-variant-numeric:tabular-nums}
@@ -237,3 +237,99 @@ a.btn{text-decoration:none}
 .cd-dirty{color:var(--gold-hi)!important;margin:-2px 0 8px}
 .cd-dirty[hidden]{display:none}
 .ecke-optionen .ecke-label{flex:1;font-size:12px;letter-spacing:1px;color:var(--fg-dim)}
+
+/* ===== side column "Sendung": one box per topic, switches for on/off ===== */
+.kasten{border:1px solid var(--line-soft);border-radius:6px;padding:12px 14px;background:#0a1430;margin-top:14px}
+.kasten.k-sendung{border:0;background:none;padding:0;margin-top:0}
+.kasten-kopf{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.kasten-kopf h3{margin:0;flex:1;color:var(--gold)}
+.kasten-kopf .hint{font-size:11px}
+.bereit-line{display:none;margin:-4px 0 10px;font-size:12px;color:var(--fg-dim)}
+.bereit-line b{color:var(--gold-hi)}
+
+/* switch: knob right and gold = on */
+.schalter{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;background:none;border:0;padding:4px 0 4px 6px;cursor:pointer;font:600 12px var(--ui);color:var(--fg-dim);min-width:74px;justify-content:flex-end}
+.schalter i{position:relative;width:40px;height:22px;border-radius:11px;background:#1a2a55;border:1px solid var(--line);transition:background .15s,border-color .15s}
+.schalter i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--fg-dim);transition:left .15s,background .15s}
+.schalter span{min-width:24px;text-align:left}
+.schalter:hover i{border-color:var(--gold)}
+.schalter.is-on{color:var(--gold-hi)}
+.schalter.is-on i{background:var(--gold-deep);border-color:var(--gold)}
+.schalter.is-on i::after{left:20px;background:var(--fg-strong)}
+
+.eck-zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:7px 0;border-top:1px solid var(--line-soft)}
+.kasten-kopf+.eck-zeile{border-top:0;padding-top:0}
+.eck-name{display:flex;align-items:baseline;gap:0 7px;flex-wrap:wrap;font-weight:600;color:var(--fg-strong);min-width:0}
+.eck-name small{font-weight:400;font-size:11px;color:var(--fg-dim)}
+.led{width:8px;height:8px;border-radius:50%;background:#3a4a78;flex:0 0 auto;align-self:center}
+.led.an{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.eck-optionen{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;padding-left:15px}
+.chip{font:600 11px var(--ui);padding:3px 10px;border-radius:12px;border:1px solid var(--line);color:var(--fg-dim);background:none;cursor:pointer}
+.chip:hover{border-color:var(--gold);color:var(--fg)}
+.chip.is-on{border-color:var(--gold);color:var(--gold-hi);background:rgba(226,187,102,.14)}
+.chip.is-on::before{content:"✓ "}
+
+.k-countdown .cd-info{margin-bottom:0}
+.k-spenden .betrag{font-size:36px}
+.k-spenden .src-status{margin-top:10px}
+.k-spenden .hint:empty{display:none}
+details.mehr{border-top:1px solid var(--line-soft);margin-top:12px;padding-top:0}
+details.mehr>summary{padding:8px 0 4px;font-size:10px;color:var(--fg-dim)}
+details.mehr[open]>summary{color:var(--gold)}
+details.mehr .inline{margin-top:6px}
+.col-live .k-spenden label.zusatz{margin-top:10px}
+.k-fuss .einst-hinweis{margin-top:14px}
+
+/* ===== view "Live": status boxes in a row on top, graphics in columns below ===== */
+body.modus-live main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body.modus-live .col-list,body.modus-live .col-edit,body.modus-live .col-uebersicht,body.modus-live .k-fuss{display:none}
+body.modus-live .col-live{grid-row:1;display:grid;grid-template-columns:minmax(340px,1.1fr) repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;border-left:0;border-bottom:1px solid var(--line);padding:14px 18px;overflow:visible}
+/* the row is as tall as the "Sendung" box; the other boxes scroll inside it */
+body.modus-live .col-live>.kasten{margin-top:0;overflow:auto;height:0;min-height:100%}
+body.modus-live .col-live>.kasten.k-sendung{height:auto;min-height:0}
+body.modus-live .kasten.k-sendung{border:1px solid var(--line-soft);background:#0a1430;padding:12px 14px}
+body.modus-live .k-sendung h2{display:none}
+body.modus-live .bereit-line{display:block}
+body.modus-live .onair-line{margin:8px 0}
+body.modus-live .col-board{grid-row:2}
+
+.col-board{display:flex;flex-direction:column;gap:10px;padding:14px 18px 10px}
+.board-kopf{display:flex;align-items:center;gap:14px}
+.board-kopf h2{margin:0}
+.board-kopf .hint{margin:0}
+.board-kopf .spacer{flex:1}
+.spalten{display:flex;gap:12px;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;align-items:stretch}
+.spalte{flex:1 0 280px;max-width:400px;display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:6px}
+.spalte.drop{border-color:var(--gold)}
+.spalte-kopf{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line-soft)}
+.spalte-kopf h3{margin:0;flex:1;min-width:0;color:var(--gold-hi);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text}
+.spalte-kopf .btn.sm{padding:2px 8px}
+input.spalte-titel-in{flex:1;min-width:0;padding:4px 8px;font-size:13px}
+.spalte-zahl{font-size:11px;color:var(--fg-dim);font-variant-numeric:tabular-nums}
+.spalte-menue{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line-soft);background:#081129;font-size:12px;color:#ffb4ab}
+.spalte-menue span{flex-basis:100%}
+.spalte-inhalt{flex:1;display:flex;flex-direction:column;gap:6px;padding:8px;overflow-y:auto;min-height:60px}
+.spalte-leer{margin:auto;font-size:12px;color:var(--fg-dim);text-align:center;padding:20px 0}
+.karte{display:grid;grid-template-columns:16px 104px minmax(0,1fr);gap:8px;align-items:center;padding:5px 8px 5px 2px;border:1px solid var(--line);border-radius:5px;background:#0a1430;cursor:pointer;user-select:none}
+.karte:hover{border-color:#4f6aa8}
+.karte.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.karte.live{border-color:var(--onair);background:rgba(224,69,58,.16);box-shadow:0 0 0 1px var(--onair)}
+.karte.live small{color:#ffb4ab;font-weight:600}
+.karte.zieht{opacity:.35}
+.griff{cursor:grab;color:#5a6a98;font-size:14px;letter-spacing:-3px;text-align:center;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:3px}
+.griff:hover{color:var(--gold-hi);background:var(--panel-2)}
+.karte .mini{position:relative;width:104px;aspect-ratio:16/9;overflow:hidden;border-radius:3px;background:#05091a}
+.karte .mini.bg-plakat{background:#000 url(img/plakat.png) center/cover no-repeat}
+.karte .mini .wk-stage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.karte-text{min-width:0}
+.karte-text b{display:block;font-weight:600;font-size:13px;color:var(--fg-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.karte-text small{display:block;font-size:11px;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.einfuege-linie{height:3px;margin:-2px 0;border-radius:2px;background:var(--gold-hi);box-shadow:0 0 8px var(--gold);flex:0 0 auto}
+
+@media (max-width:1400px){
+  body.modus-live .col-live{grid-template-columns:minmax(280px,1fr) repeat(3,minmax(0,1fr));gap:10px;padding:10px 12px}
+  .spalte{flex-basis:250px}
+  .cd-steuer .seg button{padding:5px 6px}
+  .k-countdown .btn.primary{padding-left:10px;padding-right:10px}
+}
+.k-spenden .inline.aendern input{min-width:70px}
