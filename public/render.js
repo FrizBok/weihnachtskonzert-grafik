@@ -45,6 +45,76 @@
     return { gesamt, ziel, prozent: ziel > 0 ? Math.min(100, (gesamt / ziel) * 100) : 0 };
   }
 
+  // ----- QR codes: style from the settings page ("QR-Code gestalten") -----
+  const QR_STIL = { muster: 'quadrat', ecken: 'quadrat', farbe: '#0a1430', farbe2: '', verlauf: 'keiner', eckenFarbe: '', hintergrund: '#fff8e6', mitte: 'stern', logo: '' };
+  const qrStil = (e) => Object.assign({}, QR_STIL, (e && e.qrStil) || {});
+
+  /** WCAG contrast of two #rrggbb colours (1 … 21). */
+  function kontrast(a, b) {
+    const lum = (h) => {
+      const n = parseInt(String(h).slice(1, 7), 16);
+      return [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+        .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    };
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  }
+  /**
+   * How readable a style is: the weakest contrast between background and every code colour, and
+   * whether the code is lighter than its background (inverted, harder for some phones).
+   * stufe: "gut" (>= 4.5), "knapp" (>= 3, works but test it), "schlecht" (< 3, not used).
+   */
+  function qrLesbarkeit(stil) {
+    const s = Object.assign({}, QR_STIL, stil || {});
+    const farben = [s.farbe, s.verlauf !== 'keiner' && s.farbe2, s.eckenFarbe].filter(Boolean);
+    const werte = farben.map((f) => kontrast(f, s.hintergrund));
+    const wert = Math.min(...werte);
+    const hell = (h) => { const n = parseInt(h.slice(1), 16); return (n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114; };
+    const invertiert = farben.some((f) => hell(f) > hell(s.hintergrund));
+    return { wert, invertiert, stufe: wert >= 4.5 ? 'gut' : wert >= 3 ? 'knapp' : 'schlecht' };
+  }
+
+  /** Rounded rectangle path with one radius per corner [tl, tr, br, bl]; counter-clockwise when gegen. */
+  function eckigRund(c, x, y, w, h, r, gegen) {
+    const [a, b, d, e] = r;
+    if (!gegen) {
+      c.moveTo(x + a, y); c.lineTo(x + w - b, y); c.arcTo(x + w, y, x + w, y + b, b); c.lineTo(x + w, y + h - d);
+      c.arcTo(x + w, y + h, x + w - d, y + h, d); c.lineTo(x + e, y + h); c.arcTo(x, y + h, x, y + h - e, e); c.lineTo(x, y + a); c.arcTo(x, y, x + a, y, a);
+    } else {
+      c.moveTo(x + a, y); c.arcTo(x, y, x, y + a, a); c.lineTo(x, y + h - e); c.arcTo(x, y + h, x + e, y + h, e); c.lineTo(x + w - d, y + h);
+      c.arcTo(x + w, y + h, x + w, y + h - d, d); c.lineTo(x + w, y + b); c.arcTo(x + w, y, x + w - b, y, b); c.lineTo(x + a, y);
+    }
+    c.closePath();
+  }
+
+  /** One dark module in the chosen pattern, added to the current path. */
+  function modulForm(c, muster, x, y, s) {
+    const m = s / 2;
+    if (muster === 'punkte') { c.moveTo(x + s, y + m); c.arc(x + m, y + m, m * 0.98, 0, Math.PI * 2); }
+    else if (muster === 'klein') { c.moveTo(x + m + m * 0.78, y + m); c.arc(x + m, y + m, m * 0.78, 0, Math.PI * 2); }
+    else if (muster === 'raute') { c.moveTo(x + m, y - s * 0.04); c.lineTo(x + s * 1.04, y + m); c.lineTo(x + m, y + s * 1.04); c.lineTo(x - s * 0.04, y + m); c.closePath(); }
+    else if (muster === 'abgerundet') eckigRund(c, x, y, s, s, [s * 0.3, s * 0.3, s * 0.3, s * 0.3]);
+    else c.rect(x, y, s, s);
+  }
+
+  /** Finder pattern ("Ecke") at module (mx, my): ring 7×7 and centre 3×3 in the chosen shape. */
+  function eckeForm(c, form, mx, my, s, pos) {
+    const x = mx * s, y = my * s, a = 7 * s, i = 3 * s;
+    const r = (k) => {
+      if (form === 'rund') return [k / 2, k / 2, k / 2, k / 2];
+      if (form === 'abgerundet') return [k * 0.3, k * 0.3, k * 0.3, k * 0.3];
+      if (form === 'blatt') {
+        // leaf: the corner pointing to the middle of the code stays square
+        const q = k * 0.45;
+        return pos === 'ol' ? [q, q, 0, q] : pos === 'or' ? [q, q, q, 0] : [q, 0, q, q];
+      }
+      return [0, 0, 0, 0];
+    };
+    eckigRund(c, x, y, a, a, r(a));
+    eckigRund(c, x + s, y + s, a - 2 * s, a - 2 * s, r(a - 2 * s), true); // hole (counter-clockwise)
+    eckigRund(c, x + 2 * s, y + 2 * s, i, i, r(i));
+  }
+
   /** Five-pointed star with softly rounded tips, centred at (cx, cy). */
   function stern(c, cx, cy, r) {
     c.beginPath();
@@ -60,28 +130,69 @@
     c.fill(); c.stroke();
   }
 
+  const logoBilder = {};
+  /** Loads an uploaded logo once; calls fertig() when it becomes ready later. */
+  function logoBild(src, fertig) {
+    let b = logoBilder[src];
+    if (!b) { b = logoBilder[src] = new Image(); b.warte = []; b.onload = () => { b.warte.forEach((f) => f()); b.warte = []; }; b.src = src; }
+    if (!b.complete) b.warte.push(fertig);
+    return b;
+  }
+
   /**
-   * Donation QR code with a golden star in the middle. Error correction Q (repairs up to 25 %)
-   * lets the code lose its centre: the modules there are left out (5 to 6 % of the code) and the
-   * star sits on the free square. Q instead of H keeps the code less dense (33 instead of 37
-   * modules for the PayPal link), which reads better in the small corner tile. hell: light modules on a transparent background (inverted code for the
+   * Donation QR code in the style from the settings (pattern, corners, colours, middle). With a
+   * star or logo in the middle the modules there are left out: error correction Q (repairs up to
+   * 25 %) makes up for it, the middle covers 5 to 6 % of the code. Q instead of H keeps the code
+   * less dense, which reads better in the small corner tile. A style with too little contrast is
+   * never drawn: the default colours are used instead.
+   * hell: transparent background, code in the background colour (inverted code for the
    * transparent QR corner).
    */
-  function drawQR(cv, text, modul, hell) {
+  function drawQR(cv, text, modul, hell, stilRoh, ohneSchutz) {
+    let st = qrStil({ qrStil: stilRoh });
+    if (!ohneSchutz && qrLesbarkeit(st).stufe === 'schlecht') st = Object.assign({}, st, { farbe: QR_STIL.farbe, farbe2: '', eckenFarbe: '', hintergrund: QR_STIL.hintergrund });
     const q = global.qrcode(0, 'Q'); q.addData(text); q.make();
-    const n = q.getModuleCount(), s = modul || 8;
-    cv.width = cv.height = n * s;
+    const n = q.getModuleCount(), s = modul || 8, w = n * s;
+    cv.width = cv.height = w;
     const c = cv.getContext('2d');
-    if (!hell) { c.fillStyle = '#fff8e6'; c.fillRect(0, 0, cv.width, cv.height); }
-    // free square in the middle: an odd number of modules, about 22 % of the width
-    let frei = Math.round(n * 0.22); if (frei % 2 === 0) frei += 1;
+    c.clearRect(0, 0, w, w);
+    if (!hell) { c.fillStyle = st.hintergrund; c.fillRect(0, 0, w, w); }
+    // transparent tile: the light colour draws the code. Usually that is the background colour;
+    // with an inverted style (light code on dark ground) the code keeps its own colours.
+    const hellRoh = hell;
+    if (hell && qrLesbarkeit(st).invertiert) hell = false;
+    const farbe = (f1, f2) => {
+      if (hell) return st.hintergrund;
+      if (!f2 || st.verlauf === 'keiner') return f1;
+      const g = st.verlauf === 'senkrecht' ? c.createLinearGradient(0, 0, 0, w) : c.createLinearGradient(0, 0, w, w);
+      g.addColorStop(0, f1); g.addColorStop(1, f2);
+      return g;
+    };
+    // middle: an odd number of modules, about 22 % of the width
+    let frei = 0;
+    if (st.mitte === 'stern' || (st.mitte === 'logo' && st.logo)) { frei = Math.round(n * 0.22); if (frei % 2 === 0) frei += 1; }
     const a = (n - frei) / 2, b = a + frei;
-    c.fillStyle = hell ? '#fff8e6' : '#0a1430';
+    const inEcke = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+    c.beginPath();
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      if (x >= a && x < b && y >= a && y < b) continue;
-      if (q.isDark(y, x)) c.fillRect(x * s, y * s, s, s);
+      if (inEcke(x, y) || (frei && x >= a && x < b && y >= a && y < b)) continue;
+      if (q.isDark(y, x)) modulForm(c, st.muster, x * s, y * s, s);
     }
-    stern(c, (n * s) / 2, (n * s) / 2 + s * 0.15, (frei * s) / 2 * 0.92);
+    c.fillStyle = farbe(st.farbe, st.farbe2);
+    c.fill();
+    c.beginPath();
+    eckeForm(c, st.ecken, 0, 0, s, 'ol'); eckeForm(c, st.ecken, n - 7, 0, s, 'or'); eckeForm(c, st.ecken, 0, n - 7, s, 'ul');
+    c.fillStyle = st.eckenFarbe ? (hell ? st.hintergrund : st.eckenFarbe) : farbe(st.farbe, st.farbe2);
+    c.fill();
+    if (st.mitte === 'stern') stern(c, w / 2, w / 2 + s * 0.15, (frei * s) / 2 * 0.92);
+    if (st.mitte === 'logo' && st.logo) {
+      const bild = logoBild(st.logo, () => drawQR(cv, text, modul, hellRoh, stilRoh, ohneSchutz));
+      if (bild.complete && bild.naturalWidth) {
+        const max = frei * s * 0.9, f = Math.min(max / bild.naturalWidth, max / bild.naturalHeight);
+        const bw = bild.naturalWidth * f, bh = bild.naturalHeight * f;
+        c.drawImage(bild, (w - bw) / 2, (w - bh) / 2, bw, bh);
+      }
+    }
   }
 
   const deco = () => `<span class="line top"></span><span class="line bot"></span>
@@ -237,12 +348,15 @@
   }
   /** Transparent QR as a class, so CSS can cross-fade between the tile and the light code. */
   function qrOptionen(el, e) { el.classList.toggle('sq--transparent', !!ecke(e).qrTransparent); }
-  const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link, e && e.spenden && e.spenden.linkAnzeige]);
+  const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link, e && e.spenden && e.spenden.linkAnzeige, e && e.qrStil]);
 
   /** After the element is in the DOM: draw QR codes and set progress bar width. */
   function fertigstellen(el, e, fuellVerzoegerung) {
-    el.querySelectorAll('canvas[data-qr]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10); } catch (err) { console.error('QR', err); } });
-    el.querySelectorAll('canvas[data-qr-hell]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10, true); } catch (err) { console.error('QR', err); } });
+    const st = qrStil(e);
+    el.querySelectorAll('canvas[data-qr]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10, false, st); } catch (err) { console.error('QR', err); } });
+    el.querySelectorAll('canvas[data-qr-hell]').forEach((cv) => { try { drawQR(cv, e.spenden.link, 10, true, st); } catch (err) { console.error('QR', err); } });
+    // tiles around the codes take the code's background colour, text under the code its colour
+    if (el.style) { el.style.setProperty('--qr-bg', st.hintergrund); el.style.setProperty('--qr-fg', st.farbe); }
     const s = stand(e);
     const fuellen = () => el.querySelectorAll('[data-fill]').forEach((f) => { f.style.width = s.prozent + '%'; });
     if (fuellVerzoegerung) setTimeout(fuellen, fuellVerzoegerung); else fuellen();
@@ -333,5 +447,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);

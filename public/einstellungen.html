@@ -36,6 +36,32 @@
       </div>
     </section>
 
+    <!-- ===== QR code design ===== -->
+    <section class="card einst-breit" id="qrGestalten">
+      <h2>QR-Code gestalten</h2>
+      <div class="einst-zwei">
+        <div class="stack">
+          <h3>Muster</h3><div class="qr-wahl" id="wMuster"></div>
+          <h3>Ecken</h3><div class="qr-wahl" id="wEcken"></div>
+          <h3>Farben</h3><div class="qr-presets" id="wPresets"></div>
+          <div class="qr-farben">
+            <label>Code</label><span class="qr-farbe"><input type="color" id="fFarbe" aria-label="Farbe des Codes"><input type="text" id="fFarbeHex" maxlength="7" spellcheck="false" aria-label="Farbe des Codes als Hex-Wert"></span>
+            <label>Verlauf</label><span class="qr-farbe"><select id="fVerlauf"><option value="keiner">Einfarbig</option><option value="diagonal">Verlauf diagonal</option><option value="senkrecht">Verlauf von oben nach unten</option></select>
+              <input type="color" id="fFarbe2" aria-label="Zweite Farbe"><input type="text" id="fFarbe2Hex" maxlength="7" spellcheck="false" aria-label="Zweite Farbe als Hex-Wert"></span>
+            <label>Ecken</label><span class="qr-farbe"><label class="check"><input type="checkbox" id="fEckenGleich">wie der Code</label><input type="color" id="fEcken" aria-label="Farbe der Ecken"><input type="text" id="fEckenHex" maxlength="7" spellcheck="false" aria-label="Farbe der Ecken als Hex-Wert"></span>
+            <label>Hintergrund</label><span class="qr-farbe"><input type="color" id="fHintergrund" aria-label="Hintergrundfarbe"><input type="text" id="fHintergrundHex" maxlength="7" spellcheck="false" aria-label="Hintergrundfarbe als Hex-Wert"></span>
+          </div>
+          <h3>Mitte</h3><div class="qr-wahl" id="wMitte"></div>
+          <div class="row"><label class="btn ghost sm" for="fLogo">Eigenes Logo hochladen …</label><input type="file" id="fLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><span class="hint" id="logoInfo"></span></div>
+          <div class="row"><button class="btn ghost sm" id="btnQrStandard">Auf Standard zurücksetzen</button></div>
+        </div>
+        <div class="qr-vorschau">
+          <canvas id="qrGross" aria-label="Vorschau des QR-Codes"></canvas>
+          <div class="src-status" id="qrLesbar"></div>
+          <p class="hint">Vorschau mit dem eingetragenen Spendenlink. Gilt für alle QR-Codes: Vollbild, Spendenbinde und QR-Code-Ecke. Vor der Sendung mit dem Handy am Sendebild testen.</p>
+        </div>
+      </div>
+    </section>
     <!-- ===== automatic donation total ===== -->
     <section class="card">
       <h2>Automatischer Spendenstand</h2>

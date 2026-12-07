@@ -84,7 +84,7 @@
 
 /* donation variant */
 .lt.donate .panel{display:flex;align-items:center;gap:38px;padding-right:90px}
-.qr{background:var(--ivory);padding:10px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 24px rgba(240,208,132,.35)}
+.qr{background:var(--qr-bg,var(--ivory));padding:10px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 24px rgba(240,208,132,.35)}
 .qr canvas{display:block;width:150px;height:150px;image-rendering:pixelated}
 
 /* ================= ornament ================= */
@@ -188,13 +188,13 @@
 .sq-kachel{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 10px 7px}
 .sq-kachel.ohne-text{padding-bottom:10px}
 /* the ivory tile is its own layer, so "transparent" can fade it out */
-.sq-kasten{position:absolute;inset:0;background:var(--ivory);border-radius:6px;transition:opacity .6s ease;
+.sq-kasten{position:absolute;inset:0;background:var(--qr-bg,var(--ivory));border-radius:6px;transition:opacity .6s ease;
   box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
 .sq-code{position:relative;width:136px;height:136px;transition:filter .6s}
 .sq-code canvas{position:absolute;inset:0;width:136px;height:136px;image-rendering:pixelated;transition:opacity .6s ease}
 .sq-code canvas[data-qr-hell]{opacity:0}
 /* short donation link under the code (from the settings) */
-.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:14px;letter-spacing:1px;color:var(--night-800);text-align:center;margin-top:6px;white-space:nowrap;transition:color .6s,text-shadow .6s}
+.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:14px;letter-spacing:1px;color:var(--qr-fg,var(--night-800));text-align:center;margin-top:6px;white-space:nowrap;transition:color .6s,text-shadow .6s}
 /* transparent: tile fades out, the code turns light (inverted), text and code get a soft shadow */
 .sq--transparent .sq-kasten{opacity:0}
 .sq--transparent .sq-code canvas[data-qr]{opacity:0}
@@ -243,7 +243,7 @@
 .fs-text{font-family:var(--font-sans);font-weight:500;font-size:28px;letter-spacing:6px;text-transform:uppercase;color:var(--cream);margin-top:22px;white-space:nowrap}
 .fs-link{font-family:var(--font-sans);font-weight:600;font-size:36px;letter-spacing:2px;color:var(--ivory);margin-top:28px;padding-top:22px;border-top:1px solid rgba(226,187,102,.5);white-space:nowrap}
 
-.fs-qr{background:var(--ivory);padding:22px;border-radius:6px;box-shadow:0 0 0 3px var(--gold-400),0 0 60px rgba(240,208,132,.35);flex:none}
+.fs-qr{background:var(--qr-bg,var(--ivory));padding:22px;border-radius:6px;box-shadow:0 0 0 3px var(--gold-400),0 0 60px rgba(240,208,132,.35);flex:none}
 .fs-qr canvas{display:block;width:440px;height:440px;image-rendering:pixelated}
 .fs-qr.m canvas{width:380px;height:380px}
 .fs-qr.s{padding:14px}

@@ -31,4 +31,17 @@ Ein kleines Feld mit dem aktuellen Spendenstand und einem Fortschrittsbalken bis
 
 Alle Spenden-QR-Codes (Vollbild, Spendenbinde, QR-Code-Ecke, Vorschau in den Einstellungen) haben in der Mitte einen goldenen Stern. Die Mitte bleibt dafür frei. Die erhöhte Fehlerkorrektur (Stufe Q, bis 25 %) gleicht das aus, der Stern verdeckt nur 5 bis 6 % des Codes. Getestet mit dem PayPal-Link und einem Kurz-Link, normal und transparent. Trotzdem vor der Sendung einmal mit dem Handy am Sendebild scannen.
 
+## QR-Code gestalten
+
+Unter **Einstellungen → QR-Code gestalten** lässt sich der Code selbst zusammenstellen. Die Wahl gilt für alle QR-Codes und wird mit „Speichern“ übernommen.
+
+- **Muster:** Quadrate, Abgerundet, Punkte, Kleine Quadrate, Rauten.
+- **Ecken** (die drei großen Erkennungsquadrate): Eckig, Abgerundet, Rund, Blatt.
+- **Farben:** fertige Vorschläge oder eigene Hex-Werte für Code, Ecken und Hintergrund, wahlweise mit Verlauf (diagonal oder von oben nach unten), zum Beispiel Grün → Rot.
+- **Mitte:** nichts, goldener Stern oder eigenes Logo (PNG, JPG, WebP oder SVG; wird auf höchstens 256 px verkleinert).
+
+Die Vorschau zeigt den Code live. Darunter steht der Kontrast zwischen Code und Hintergrund: ab 4,5 : 1 gut lesbar, ab 3 : 1 knapp (mit mehreren Handys testen), darunter zu schwach. Ein zu schwacher Stil lässt sich nicht speichern, und die Ausgabe würde ihn ohnehin nicht verwenden, sondern auf Nachtblau auf Elfenbein zurückfallen. Ein heller Code auf dunklem Grund wird mit einem Hinweis markiert, weil ältere Handys so etwas manchmal nicht lesen.
+
+Beim transparenten QR-Code wird der Code in der hellen Farbe des Stils gezeichnet, damit er über dem Kamerabild lesbar bleibt.
+
 Zurück zur [Übersicht](../README.md).

@@ -32,7 +32,7 @@ let eckeEl = null, eckeSig = null;   // donation corner (Spendenstand mit Skala)
 let cdEl = null, uhrVersatz = 0;     // countdown board; server clock minus this clock
 let qrEl = null, qrSig = null;       // QR tile in a corner
 
-const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile]);
+const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile, e.qrStil]);
 
 // Keep "on" so all parts stay at their visible end state while the whole graphic fades out.
 // "static" (set after an on-air edit) forces 0s animations, so it must go first.

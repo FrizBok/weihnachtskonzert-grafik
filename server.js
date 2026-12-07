@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { standardDaten, FUSSZEILE, SPENDEN_ECKE } = require('./lib/standard');
+const { standardDaten, FUSSZEILE, SPENDEN_ECKE, QR_STIL } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
 const countdown = require('./lib/countdown');
@@ -49,12 +49,30 @@ function normalisiere(d) {
   // the first version stored "oben-links" as default without a "transparent" field: move it to the new default corner
   if (alt && !('transparent' in alt) && alt.position === 'oben-links') alt.position = SPENDEN_ECKE.position;
   d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(alt || {}) });
+  d.einstellungen.qrStil = pruefeQrStil({ ...QR_STIL, ...(d.einstellungen.qrStil || {}) });
   d.einstellungen.countdown = countdown.normalisiere(d.einstellungen.countdown);
   d.einstellungen.liveAnsicht = liveansicht.normalisiere(d.einstellungen.liveAnsicht, d.grafiken);
   return d;
 }
 
 const ECKEN = ['oben-links', 'oben-rechts', 'unten-rechts', 'unten-links'];
+
+// QR style: only known values; colours as #rrggbb; logo as a small image data URL (max ~300 KB)
+const QR_WAHL = {
+  muster: ['quadrat', 'abgerundet', 'punkte', 'klein', 'raute'],
+  ecken: ['quadrat', 'abgerundet', 'rund', 'blatt'],
+  verlauf: ['keiner', 'diagonal', 'senkrecht'],
+  mitte: ['keine', 'stern', 'logo'],
+};
+const HEX = /^#[0-9a-f]{6}$/i;
+function pruefeQrStil(s) {
+  for (const [k, werte] of Object.entries(QR_WAHL)) if (!werte.includes(s[k])) s[k] = QR_STIL[k];
+  for (const k of ['farbe', 'hintergrund']) if (!HEX.test(s[k])) s[k] = QR_STIL[k];
+  for (const k of ['farbe2', 'eckenFarbe']) if (s[k] !== '' && !HEX.test(s[k])) s[k] = '';
+  if (typeof s.logo !== 'string' || (s.logo && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.logo) || s.logo.length > 400000))) s.logo = '';
+  for (const k of Object.keys(s)) if (!(k in QR_STIL)) delete s[k];
+  return s;
+}
 function pruefeEcke(e) {
   if (!ECKEN.includes(e.position)) e.position = SPENDEN_ECKE.position;
   if (!ECKEN.includes(e.qrPosition)) e.qrPosition = SPENDEN_ECKE.qrPosition;
@@ -225,6 +243,7 @@ async function route(req, res) {
     // The countdown is owned by /api/countdown (set only on „Bestätigen“).
     neu.einstellungen.countdown = daten.einstellungen.countdown;
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
+    neu.einstellungen.qrStil = daten.einstellungen.qrStil;
     // The live view's columns are owned by /api/liveansicht (saved on every drag).
     neu.einstellungen.liveAnsicht = daten.einstellungen.liveAnsicht;
     normalisiere(neu);
@@ -255,6 +274,7 @@ async function route(req, res) {
     if (b.companion && typeof b.companion === 'object') e.companion = { ...e.companion, ...b.companion };
     if (typeof b.fusszeile === 'string') e.fusszeile = b.fusszeile;
     if (b.spendenEcke && typeof b.spendenEcke === 'object') e.spendenEcke = { ...e.spendenEcke, ...b.spendenEcke };
+    if (b.qrStil && typeof b.qrStil === 'object') e.qrStil = { ...e.qrStil, ...b.qrStil };
     normalisiere(daten);
     speichereDaten();
     if (JSON.stringify(e.spenden.quelle) !== quelleAlt) planeAbfrage();

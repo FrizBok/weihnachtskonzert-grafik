@@ -333,3 +333,21 @@ input.spalte-titel-in{flex:1;min-width:0;padding:4px 8px;font-size:13px}
   .k-countdown .btn.primary{padding-left:10px;padding-right:10px}
 }
 .k-spenden .inline.aendern input{min-width:70px}
+/* ---------- QR code design (settings) ---------- */
+.qr-wahl{display:flex;flex-wrap:wrap;gap:8px}
+.qr-wahl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 5px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);border-radius:6px;cursor:pointer;font:500 11px var(--font-sans,inherit);min-width:72px}
+.qr-wahl button canvas{width:58px;height:58px;border-radius:3px}
+.qr-wahl button.is-on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.qr-presets{display:flex;flex-wrap:wrap;gap:10px}
+.qr-presets button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.qr-presets button.is-on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.qr-farben{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.qr-farben>label{font-size:13px;color:var(--fg-dim)}
+.qr-farbe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qr-farbe input[type=color]{width:38px;height:30px;padding:0;border:1px solid var(--line);background:none;border-radius:4px}
+.qr-farbe input[type=text]{width:90px;font-family:ui-monospace,Consolas,monospace}
+.qr-farbe input:disabled,.qr-farbe select:disabled{opacity:.4}
+.qr-vorschau{display:flex;flex-direction:column;align-items:center;gap:12px}
+.qr-vorschau canvas{width:300px;height:300px;border-radius:6px;padding:14px;background:var(--qr-bg,#fff8e6);box-sizing:content-box}
+.src-status.warn{color:#ffd58a;border-color:#8a6a2a}
+.qr-farbe select{width:auto}
