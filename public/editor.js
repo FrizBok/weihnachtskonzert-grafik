@@ -299,6 +299,7 @@ function renderSpenden() {
   $('#betragBar').style.width = st.prozent + '%';
   $('#betragSub').textContent = (st.ziel ? `${Math.floor(st.prozent)} % von ${euro(st.ziel)}` : 'Kein Ziel gesetzt') +
     (Number(s.zusatz) ? ` · davon ${euro(s.zusatz)} Zusatz` : '');
+  renderAenderung();
   const z = $('#sZusatz');
   if (document.activeElement !== z) z.value = sp().zusatz ?? '';
 
@@ -325,8 +326,54 @@ $('#btnBetrag').addEventListener('click', () => {
   setzeBetrag({ betrag: eingabe }); // the server understands 12480, 12.480 and 12.480,50
 });
 $('#inBetrag').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnBetrag').click(); });
+// Add or subtract any amount (also with cents, e.g. 37,50). Nothing changes until it is confirmed.
+const euroGenau = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n) + ' €';
+/** Reads 37,50 / 37.50 / 1.250 / 1.250,50 like the server does (lib/spenden.js toNumber). */
+function leseBetrag(text) {
+  let s = String(text).replace(/[^\d.,]/g, '');
+  const komma = s.lastIndexOf(','), punkt = s.lastIndexOf('.');
+  if (komma > punkt) s = s.replace(/\./g, '').replace(',', '.');
+  else if (punkt > komma && komma !== -1) s = s.replace(/,/g, '');
+  else if (komma === -1 && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return Number.isFinite(n) ? n : NaN;
+}
+let offeneAenderung = null; // amount in euros, negative = subtract
+function renderAenderung() {
+  const box = $('#aenderung');
+  box.hidden = offeneAenderung == null;
+  if (box.hidden || !server) return;
+  const s = server.daten.einstellungen.spenden;
+  const alt = Number(s.betrag) || 0;
+  const neu = Math.round((alt + offeneAenderung) * 100) / 100;
+  const zeichen = offeneAenderung < 0 ? '−' : '+';
+  $('#aenderungText').innerHTML = `<b>${zeichen} ${euroGenau(Math.abs(offeneAenderung))}</b> ${offeneAenderung < 0 ? 'abziehen' : 'hinzufügen'}?<br>` +
+    `<span class="hint">${euroGenau(alt)} ${zeichen} ${euroGenau(Math.abs(offeneAenderung))} = <b>${euroGenau(neu)}</b>${Number(s.zusatz) ? ' (ohne Zusatzbetrag)' : ''}</span>`;
+  $('#aenderungJa').disabled = neu < 0;
+  if (neu < 0) $('#aenderungText').innerHTML += '<br><span class="fehler">Der Spendenstand kann nicht unter 0 € fallen.</span>';
+}
+function vormerken(betrag) {
+  if (!Number.isFinite(betrag) || betrag === 0) { toast('Bitte einen Betrag in Euro eingeben, z. B. 37,50.', true); return; }
+  offeneAenderung = betrag;
+  renderAenderung();
+  $('#aenderungJa').focus();
+}
+const eingabeAenderung = () => leseBetrag($('#inAenderung').value);
+$('#btnPlus').addEventListener('click', () => vormerken(eingabeAenderung()));
+$('#btnMinus').addEventListener('click', () => vormerken(-eingabeAenderung()));
+$('#inAenderung').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnPlus').click(); });
 $('#quick').innerHTML = [10, 50, 100, 500].map((n) => `<button class="btn ghost sm" data-plus="${n}">+${n} €</button>`).join('') + '<button class="btn ghost sm" data-plus="-10">−10 €</button>';
-$('#quick').addEventListener('click', (e) => { const b = e.target.closest('[data-plus]'); if (b) setzeBetrag({ plus: Number(b.dataset.plus) }); });
+$('#quick').addEventListener('click', (e) => { const b = e.target.closest('[data-plus]'); if (b) vormerken(Number(b.dataset.plus)); });
+$('#aenderungNein').addEventListener('click', () => { offeneAenderung = null; renderAenderung(); });
+$('#aenderungJa').addEventListener('click', async () => {
+  const plus = offeneAenderung;
+  if (plus == null) return;
+  try {
+    await api('POST', '/api/spendenstand', { plus });
+    offeneAenderung = null; $('#inAenderung').value = ''; renderAenderung();
+    toast(`${euroGenau(Math.abs(plus))} ${plus < 0 ? 'abgezogen' : 'hinzugefügt'}`);
+  } catch (e) { toast(e.message, true); }
+});
 
 $('#obsUrl').textContent = location.origin + '/ausgabe.html';
 

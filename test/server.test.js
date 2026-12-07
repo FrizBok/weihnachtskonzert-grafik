@@ -124,6 +124,17 @@ test('donation total: set, add, reject garbage', async () => {
   assert.strictEqual(r.status, 400);
 });
 
+test('donation total: add and subtract odd amounts with cents, never below 0', async () => {
+  await send('POST', '/api/spendenstand', { betrag: 100 });
+  await send('POST', '/api/spendenstand', { plus: 37.5 });
+  assert.strictEqual((await get('/api/spendenstand')).betrag, 137.5);
+  await send('POST', '/api/spendenstand', { plus: '-12,30' });
+  assert.strictEqual((await get('/api/spendenstand')).betrag, 125.2);
+  const r = await send('POST', '/api/spendenstand', { plus: -500 });
+  assert.strictEqual(r.status, 400);
+  assert.strictEqual((await get('/api/spendenstand')).betrag, 125.2);
+});
+
 test('serves pages but not files outside public', async () => {
   assert.strictEqual((await fetch(base + '/ausgabe.html')).status, 200);
   assert.strictEqual((await fetch(base + '/fonts/Cinzel-700.woff2')).headers.get('content-type'), 'font/woff2');

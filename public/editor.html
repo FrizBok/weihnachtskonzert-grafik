@@ -84,10 +84,19 @@
       <div class="bar-mini"><i id="betragBar"></i></div>
       <div class="betrag-sub" id="betragSub"></div>
       <div class="inline">
-        <input type="text" id="inBetrag" inputmode="decimal" placeholder="Betrag in €" aria-label="Neuer Spendenstand in Euro">
+        <input type="text" id="inBetrag" inputmode="decimal" placeholder="Neuer Stand in €" aria-label="Neuer Spendenstand in Euro">
         <button class="btn primary" id="btnBetrag">Setzen</button>
       </div>
+      <div class="inline aendern">
+        <input type="text" id="inAenderung" inputmode="decimal" placeholder="z. B. 37,50" aria-label="Betrag in Euro, der hinzugefügt oder abgezogen wird">
+        <button class="btn ghost" id="btnPlus" title="Betrag hinzufügen">+ Hinzufügen</button>
+        <button class="btn ghost" id="btnMinus" title="Betrag abziehen">− Abziehen</button>
+      </div>
       <div class="quick" id="quick"></div>
+      <div class="aenderung" id="aenderung" hidden>
+        <div class="aenderung-text" id="aenderungText"></div>
+        <div class="row"><button class="btn primary sm" id="aenderungJa">Bestätigen</button><button class="btn ghost sm" id="aenderungNein">Abbrechen</button></div>
+      </div>
       <p class="hint" id="quelleHinweis"></p>
 
       <label class="f zusatz">Zusatzbetrag in € (z. B. Spendendose vor Ort, wird immer addiert)<input type="number" id="sZusatz" min="0" step="10"></label>
