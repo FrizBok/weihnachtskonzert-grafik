@@ -126,6 +126,25 @@ test('donation corner: toggle, settings with defaults and validation', async () 
   await send('PUT', '/api/einstellungen', { spendenEcke: { titel: 'Bisher gespendet', skala: true, transparent: false } });
 });
 
+test('QR style: defaults, saving, validation, editor save keeps it', async () => {
+  let q = (await get('/api/daten')).daten.einstellungen.qrStil;
+  assert.deepStrictEqual(q, { muster: 'quadrat', ecken: 'quadrat', farbe: '#0a1430', farbe2: '', verlauf: 'keiner', eckenFarbe: '', hintergrund: '#fff8e6', mitte: 'stern', logo: '' });
+  const logo = 'data:image/png;base64,iVBORw0KGgo=';
+  await send('PUT', '/api/einstellungen', { qrStil: { muster: 'punkte', ecken: 'blatt', farbe: '#1E5C45', farbe2: '#7a2e2e', verlauf: 'diagonal', mitte: 'logo', logo } });
+  q = (await get('/api/daten')).daten.einstellungen.qrStil;
+  assert.strictEqual(q.muster, 'punkte'); assert.strictEqual(q.ecken, 'blatt'); assert.strictEqual(q.farbe2, '#7a2e2e'); assert.strictEqual(q.logo, logo);
+  await send('PUT', '/api/einstellungen', { qrStil: { muster: 'stern', farbe: 'rot', farbe2: 'x', logo: 'javascript:alert(1)', fremd: 1 } });
+  q = (await get('/api/daten')).daten.einstellungen.qrStil;
+  assert.strictEqual(q.muster, 'quadrat'); assert.strictEqual(q.farbe, '#0a1430'); assert.strictEqual(q.farbe2, ''); assert.strictEqual(q.logo, '');
+  assert.ok(!('fremd' in q));
+  await send('PUT', '/api/einstellungen', { qrStil: { muster: 'raute' } });
+  const { daten } = await get('/api/daten');
+  daten.einstellungen.qrStil.muster = 'quadrat';
+  await send('PUT', '/api/daten', daten);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.qrStil.muster, 'raute');
+  await send('PUT', '/api/einstellungen', { qrStil: { muster: 'quadrat', ecken: 'quadrat', farbe2: '', verlauf: 'keiner', mitte: 'stern' } });
+});
+
 test('standzeit hides automatically', async () => {
   const { daten } = await get('/api/daten');
   daten.grafiken[0].standzeit = 0.2;

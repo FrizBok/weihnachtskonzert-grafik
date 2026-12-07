@@ -30,10 +30,12 @@ function auszug(e) {
     companion: e.companion || { aktiv: false, adresse: '127.0.0.1:8000' },
     fusszeile: e.fusszeile ?? '',
     spendenEcke: WK.ecke(e),
+    qrStil: WK.qrStil(e),
   });
 }
 const istDirty = () => server && entwurf && JSON.stringify(entwurf) !== JSON.stringify(auszug(server.daten.einstellungen));
 const sp = () => entwurf.spenden;
+const qs = () => entwurf.qrStil;
 const q = () => entwurf.spenden.quelle;
 
 // ---------- render ----------
@@ -62,13 +64,95 @@ function renderFelder() {
 let qrFuer = null;
 function renderQr() {
   const link = sp().link;
-  if (link === qrFuer) return;
-  qrFuer = link;
+  const schluessel = link + '|' + JSON.stringify(qs());
+  if (schluessel === qrFuer) return;
+  qrFuer = schluessel;
   const box = $('#qrBox');
   box.innerHTML = link ? '<canvas data-qr></canvas>' : '<div class="qr-leer">Noch kein Spendenlink</div>';
-  if (link) WK.fertigstellen(box, { spenden: { link } }, 0);
+  if (link) WK.fertigstellen(box, { spenden: { link }, qrStil: qs() }, 0);
   $('#qrText').textContent = link ? (sp().linkAnzeige || link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) : '';
 }
+
+// ---------- QR design ----------
+const QR_OPTIONEN = {
+  muster: [['quadrat', 'Quadrate'], ['abgerundet', 'Abgerundet'], ['punkte', 'Punkte'], ['klein', 'Kleine Quadrate'], ['raute', 'Rauten']],
+  ecken: [['quadrat', 'Eckig'], ['abgerundet', 'Abgerundet'], ['rund', 'Rund'], ['blatt', 'Blatt']],
+  mitte: [['keine', 'Nichts'], ['stern', 'Goldener Stern'], ['logo', 'Eigenes Logo']],
+};
+const QR_PRESETS = [
+  { name: 'Nachtblau auf Elfenbein', farbe: '#0a1430', verlauf: 'keiner', farbe2: '', eckenFarbe: '', hintergrund: '#fff8e6' },
+  { name: 'Schwarz auf Weiß', farbe: '#000000', verlauf: 'keiner', farbe2: '', eckenFarbe: '', hintergrund: '#ffffff' },
+  { name: 'Tannengrün', farbe: '#1e5c45', verlauf: 'keiner', farbe2: '', eckenFarbe: '', hintergrund: '#fff8e6' },
+  { name: 'Verlauf Grün → Rot', farbe: '#1e5c45', verlauf: 'diagonal', farbe2: '#7a2e2e', eckenFarbe: '', hintergrund: '#fbf3e4' },
+  { name: 'Weinrot', farbe: '#7a1f2b', verlauf: 'keiner', farbe2: '', eckenFarbe: '', hintergrund: '#fff8e6' },
+  { name: 'Nachtblau mit roten Ecken', farbe: '#0a1430', verlauf: 'keiner', farbe2: '', eckenFarbe: '#9b1b30', hintergrund: '#ffffff' },
+];
+const BEISPIEL = 'https://thommysgala.de';
+const HEX = /^#[0-9a-f]{6}$/i;
+const passtPreset = (p) => ['farbe', 'verlauf', 'farbe2', 'eckenFarbe', 'hintergrund'].every((k) => String(qs()[k] || '').toLowerCase() === String(p[k] || '').toLowerCase());
+
+function wahlKnoepfe(id, art) {
+  const box = $(id);
+  if (!box.children.length) {
+    box.innerHTML = QR_OPTIONEN[art].map(([w, t]) => `<button type="button" data-wert="${w}" title="${esc(t)}"><canvas></canvas><span>${esc(t)}</span></button>`).join('');
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-wert]'); if (!b) return;
+      if (art === 'mitte' && b.dataset.wert === 'logo' && !qs().logo) { $('#fLogo').click(); return; }
+      qs()[art] = b.dataset.wert; renderAlles();
+    });
+  }
+  for (const b of box.querySelectorAll('button')) {
+    b.classList.toggle('is-on', qs()[art] === b.dataset.wert);
+    WK.drawQR(b.querySelector('canvas'), BEISPIEL, 3, false, { ...qs(), [art]: b.dataset.wert, ...(art === 'mitte' ? {} : { mitte: 'keine' }) }, true);
+  }
+}
+
+let qrStilFuer = null;
+function renderQrStil() {
+  const st = qs();
+  const sig = JSON.stringify(st) + '|' + sp().link;
+  if (sig === qrStilFuer) return;
+  qrStilFuer = sig;
+  wahlKnoepfe('#wMuster', 'muster'); wahlKnoepfe('#wEcken', 'ecken'); wahlKnoepfe('#wMitte', 'mitte');
+
+  const pr = $('#wPresets');
+  if (!pr.children.length) {
+    pr.innerHTML = QR_PRESETS.map((p, i) => {
+      const code = p.verlauf === 'keiner' ? p.farbe : `linear-gradient(135deg,${p.farbe},${p.farbe2})`;
+      return `<button type="button" data-preset="${i}" title="${esc(p.name)}" aria-label="${esc(p.name)}" style="background:radial-gradient(circle,${p.hintergrund} 0 34%,transparent 35%),${code}"></button>`;
+    }).join('');
+    pr.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-preset]'); if (!b) return;
+      const { name, ...farben } = QR_PRESETS[b.dataset.preset];
+      Object.assign(qs(), farben); renderAlles();
+    });
+  }
+  pr.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', passtPreset(QR_PRESETS[b.dataset.preset])));
+
+  const farbFeld = (id, wert) => { setze(id, wert); setze(id + 'Hex', wert); };
+  farbFeld('#fFarbe', st.farbe);
+  setze('#fVerlauf', st.verlauf);
+  farbFeld('#fFarbe2', st.farbe2 || st.farbe);
+  $('#fFarbe2').disabled = $('#fFarbe2Hex').disabled = st.verlauf === 'keiner';
+  setze('#fEckenGleich', !st.eckenFarbe, 'checked');
+  farbFeld('#fEcken', st.eckenFarbe || st.farbe);
+  $('#fEcken').disabled = $('#fEckenHex').disabled = !st.eckenFarbe;
+  farbFeld('#fHintergrund', st.hintergrund);
+  $('#logoInfo').textContent = st.logo ? `Logo geladen (${Math.round(st.logo.length * 0.75 / 1024)} KB)` : 'PNG, JPG, WebP oder SVG, am besten quadratisch';
+
+  const gross = $('#qrGross');
+  gross.style.setProperty('--qr-bg', st.hintergrund);
+  WK.drawQR(gross, sp().link || BEISPIEL, 10, false, st, true); // shows a bad style as it is; the output never uses it
+
+  const l = WK.qrLesbarkeit(st), wert = l.wert.toFixed(1).replace('.', ',');
+  const el = $('#qrLesbar');
+  el.className = 'src-status ' + (l.stufe === 'schlecht' ? 'err' : l.stufe === 'knapp' || l.invertiert ? 'warn' : 'ok');
+  el.textContent = l.stufe === 'schlecht'
+    ? `Kontrast ${wert} : 1 – zu schwach, so nicht lesbar. Speichern ist gesperrt: Code dunkler oder Hintergrund heller wählen.`
+    : (l.stufe === 'knapp' ? `Kontrast ${wert} : 1 – knapp. Funktioniert meist, unbedingt mit mehreren Handys testen.` : `Kontrast ${wert} : 1 – gut lesbar.`) +
+      (l.invertiert ? ' Achtung: Der Code ist heller als sein Hintergrund. Manche ältere Handys lesen das nicht.' : '');
+}
+const qrStilSchlecht = () => entwurf && WK.qrLesbarkeit(qs()).stufe === 'schlecht';
 
 function renderStatus() {
   const ss = server.live.spendenStatus || {};
@@ -106,13 +190,13 @@ function renderCompanionListe() {
 function renderSpeicherStatus() {
   const d = istDirty();
   $('#saveStatus').innerHTML = d ? '<span class="dot warn"></span><span>Nicht gespeicherte Änderungen</span>' : '<span class="dot ok"></span><span>Gespeichert</span>';
-  $('#btnSpeichern').disabled = !d;
+  $('#btnSpeichern').disabled = !d || qrStilSchlecht();
   $('#btnVerwerfen').disabled = !d;
 }
 
 function renderAlles() {
   if (!server || !entwurf) return;
-  renderFelder(); renderQr(); renderStatus(); renderCompanionListe(); renderSpeicherStatus();
+  renderFelder(); renderQr(); renderQrStil(); renderStatus(); renderCompanionListe(); renderSpeicherStatus();
 }
 
 // ---------- inputs ----------
@@ -139,6 +223,47 @@ feld('#eTransparent', (v) => { entwurf.spendenEcke.transparent = v; });
 feld('#eQrPosition', (v) => { entwurf.spendenEcke.qrPosition = v; });
 feld('#eQrTransparent', (v) => { entwurf.spendenEcke.qrTransparent = v; });
 
+// colours: picker and hex field stay in sync; a hex value only counts once it is complete
+function farbe(id, fn) {
+  feld(id, (v) => fn(v.toLowerCase()));
+  $(id + 'Hex').addEventListener('input', (e) => {
+    let v = e.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+    if (HEX.test(v)) { fn(v.toLowerCase()); renderAlles(); }
+  });
+  $(id + 'Hex').addEventListener('blur', () => { qrStilFuer = null; renderAlles(); });
+}
+farbe('#fFarbe', (v) => { qs().farbe = v; });
+farbe('#fFarbe2', (v) => { qs().farbe2 = v; });
+farbe('#fEcken', (v) => { qs().eckenFarbe = v; });
+farbe('#fHintergrund', (v) => { qs().hintergrund = v; });
+feld('#fVerlauf', (v) => { qs().verlauf = v; if (v !== 'keiner' && !qs().farbe2) qs().farbe2 = qs().farbe === '#7a2e2e' ? '#1e5c45' : '#7a2e2e'; if (v === 'keiner') qs().farbe2 = ''; });
+feld('#fEckenGleich', (v) => { qs().eckenFarbe = v ? '' : qs().farbe; });
+$('#btnQrStandard').addEventListener('click', () => { entwurf.qrStil = { ...WK.QR_STIL }; renderAlles(); });
+
+// own logo: rasterised to a square PNG (max 256 px) so the saved settings stay small
+$('#fLogo').addEventListener('change', async (e) => {
+  const datei = e.target.files[0]; e.target.value = '';
+  if (!datei) return;
+  try {
+    const url = URL.createObjectURL(datei);
+    const img = new Image();
+    await new Promise((ok, fehler) => { img.onload = ok; img.onerror = () => fehler(new Error('Bild konnte nicht gelesen werden')); img.src = url; });
+    URL.revokeObjectURL(url);
+    let daten = '';
+    for (const groesse of [256, 192, 128]) {
+      const w = img.naturalWidth || groesse, h = img.naturalHeight || groesse, f = Math.min(groesse / w, groesse / h, 1) || 1;
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * f)); cv.height = Math.max(1, Math.round(h * f));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      daten = cv.toDataURL('image/png');
+      if (daten.length <= 400000) break;
+    }
+    if (daten.length > 400000) throw new Error('Logo ist zu groß');
+    qs().logo = daten; qs().mitte = 'logo'; renderAlles();
+    toast('Logo übernommen – mit „Speichern“ übernehmen');
+  } catch (err) { toast(err.message, true); }
+});
+
 $('#btnPaypalQr').addEventListener('click', () => {
   if (!q().paypalUrl) { toast('Erst den Link der Spendenaktion eintragen.', true); return; }
   sp().link = q().paypalUrl; // shown under the QR code as "paypal.com/pools/c/…" unless a short text is set
@@ -164,6 +289,7 @@ $('#btnCompTest').addEventListener('click', async () => {
 // ---------- save ----------
 async function speichern() {
   if (!istDirty()) { toast('Nichts zu speichern'); return; }
+  if (qrStilSchlecht()) { toast('QR-Code hat zu wenig Kontrast – so wird nicht gespeichert.', true); return; }
   try {
     await api('PUT', '/api/einstellungen', entwurf);
     server.daten.einstellungen = { ...server.daten.einstellungen, ...clone(entwurf), spenden: { ...server.daten.einstellungen.spenden, ...clone(entwurf.spenden) } };
@@ -172,7 +298,7 @@ async function speichern() {
   } catch (e) { toast('Speichern fehlgeschlagen: ' + e.message, true); }
 }
 $('#btnSpeichern').addEventListener('click', speichern);
-$('#btnVerwerfen').addEventListener('click', () => { entwurf = auszug(server.daten.einstellungen); qrFuer = null; document.activeElement?.blur(); renderAlles(); });
+$('#btnVerwerfen').addEventListener('click', () => { entwurf = auszug(server.daten.einstellungen); qrFuer = null; qrStilFuer = null; document.activeElement?.blur(); renderAlles(); });
 addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); speichern(); } });
 addEventListener('beforeunload', (e) => { if (istDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
