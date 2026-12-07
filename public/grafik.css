@@ -111,6 +111,47 @@
 .bug .live::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--live-red);box-shadow:0 0 10px var(--live-red);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.35}}
 
+/* ================= Spendenstand-Ecke (donation corner with scale) ================= */
+.se{position:absolute;display:flex;align-items:stretch;pointer-events:none;
+  transition:top .6s var(--ease-in),visibility 0s .9s;visibility:hidden}
+.se--oben-links{left:70px;top:56px}
+.se--oben-rechts{right:70px;top:56px;flex-direction:row-reverse}
+.se--oben-rechts.unter-logo{top:196px}
+.se--unten-rechts{right:70px;bottom:70px;flex-direction:row-reverse}
+.se--unten-links{left:150px;bottom:110px}
+.se .se-bar{width:5px;background:var(--gold-grad);box-shadow:0 0 14px rgba(240,208,132,.45);transform:scaleY(0);transition:transform .45s var(--ease-in) .35s}
+.se .se-panel{position:relative;width:500px;padding:18px 30px 20px 26px;
+  background:linear-gradient(90deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%);
+  clip-path:inset(0 100% 0 0);transition:clip-path .6s var(--ease-wipe) .2s}
+.se--rechts .se-panel{padding:18px 26px 20px 30px;
+  background:linear-gradient(270deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 80%,rgba(19,35,77,.55) 100%);clip-path:inset(0 0 0 100%)}
+.se .se-line{position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,var(--gold-700),var(--gold-200) 30%,var(--gold-400) 70%,rgba(201,151,63,.2))}
+.se--rechts .se-line{background:linear-gradient(270deg,var(--gold-700),var(--gold-200) 30%,var(--gold-400) 70%,rgba(201,151,63,.2))}
+.se .se-panel>*:not(.se-line){opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+.se-kopf{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
+.se-titel{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:4px;text-transform:uppercase;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.se-prozent{font-family:var(--font-sans);font-weight:600;font-size:17px;letter-spacing:2px;color:var(--gold-200);white-space:nowrap}
+.se-betrag{font-family:var(--font-display);font-weight:700;font-size:52px;line-height:1.05;letter-spacing:1px;margin-top:4px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.se-skala{margin-top:12px}
+.se-track{position:relative;height:12px;background:rgba(7,14,34,.85);box-shadow:inset 0 0 0 1px rgba(226,187,102,.5)}
+.se-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--gold-500),var(--gold-300) 70%,var(--gold-100));box-shadow:0 0 16px rgba(240,208,132,.55);transition:width 1.6s var(--ease-wipe)}
+.se-track i{position:absolute;top:-4px;bottom:-4px;width:1px;background:rgba(251,234,180,.7);transform:translateX(-.5px)}
+.se-marken{position:relative;height:22px;margin-top:8px;font-family:var(--font-sans);font-weight:500;font-size:15px;letter-spacing:1px;color:var(--muted);font-variant-numeric:tabular-nums}
+.se-marke{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.se-marke.erste{transform:none}
+.se-marke.letzte{transform:translateX(-100%);color:var(--gold-200);font-weight:600}
+
+.se.on{visibility:visible;transition:top .6s var(--ease-in),visibility 0s}
+.se.on .se-bar{transform:none;transition-delay:0s}
+.se.on .se-panel{clip-path:inset(-20px -20px -20px 0);transition-delay:.15s}
+.se--rechts.on .se-panel{clip-path:inset(-20px 0 -20px -20px)}
+.se.on .se-panel>*:not(.se-line){opacity:1;transform:none;transition:opacity .6s .55s,transform .7s .55s var(--ease-in)}
+.se.on .se-skala{transition-delay:.7s}
+/* switching off: text first, then the panel wipes back and the gold bar shrinks */
+.se:not(.on) .se-bar{transition-delay:.45s}
+.se.static,.se.static *{transition:none!important}
+
 /* ================= Vollbild (fullscreen boards) ================= */
 .fs{position:absolute;inset:0;opacity:0;background:var(--night-900);color:var(--cream);pointer-events:none}
 .fs.on{animation:fsIn .7s ease forwards}

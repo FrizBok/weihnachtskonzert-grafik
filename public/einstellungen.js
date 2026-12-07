@@ -29,6 +29,7 @@ function auszug(e) {
     spenden: { link: s.link || '', linkAnzeige: s.linkAnzeige || '', ziel: Number(s.ziel) || 0, quelle: s.quelle },
     companion: e.companion || { aktiv: false, adresse: '127.0.0.1:8000' },
     fusszeile: e.fusszeile ?? '',
+    spendenEcke: WK.ecke(e),
   });
 }
 const istDirty = () => server && entwurf && JSON.stringify(entwurf) !== JSON.stringify(auszug(server.daten.einstellungen));
@@ -54,6 +55,7 @@ function renderFelder() {
   $('#qKnoepfe').hidden = qu.art === 'manuell';
   setze('#cAktiv', !!entwurf.companion.aktiv, 'checked'); setze('#cAdresse', entwurf.companion.adresse);
   setze('#eFuss', entwurf.fusszeile);
+  setze('#ePosition', entwurf.spendenEcke.position); setze('#eTitel', entwurf.spendenEcke.titel); setze('#eSkala', !!entwurf.spendenEcke.skala, 'checked');
 }
 
 let qrFuer = null;
@@ -92,7 +94,8 @@ function renderCompanionListe() {
       <code class="url" data-copy data-roh title="Klicken zum Kopieren">${esc(pfad)}</code></div>`;
   $('#compList').innerHTML = d.grafiken.map((g) => zeile(g.name, `/api/zeigen/${g.kuerzel}?toggle`, `live = ${g.kuerzel}`, live.aktiv === g.id)).join('') +
     zeile('Alles ausblenden', '/api/aus', '', false) +
-    zeile('Logo-Ecke an/aus', '/api/logo/toggle', 'logo = an', live.bug);
+    zeile('Logo-Ecke an/aus', '/api/logo/toggle', 'logo = an', live.bug) +
+    zeile('Spendenstand-Ecke an/aus', '/api/spendenecke/toggle', '', live.spendenEcke);
 }
 
 function renderSpeicherStatus() {
@@ -124,6 +127,9 @@ feld('#qIntervall', (v) => { const min = q().art === 'paypal' ? 60 : 10; q().int
 feld('#cAktiv', (v) => { entwurf.companion.aktiv = v; });
 feld('#cAdresse', (v) => { entwurf.companion.adresse = v.trim(); });
 feld('#eFuss', (v) => { entwurf.fusszeile = v; });
+feld('#ePosition', (v) => { entwurf.spendenEcke.position = v; });
+feld('#eTitel', (v) => { entwurf.spendenEcke.titel = v; });
+feld('#eSkala', (v) => { entwurf.spendenEcke.skala = v; });
 
 $('#btnPaypalQr').addEventListener('click', () => {
   if (!q().paypalUrl) { toast('Erst den Link der Spendenaktion eintragen.', true); return; }
