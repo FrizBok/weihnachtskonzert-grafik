@@ -151,6 +151,13 @@ function renderQrStil() {
     ? `Kontrast ${wert} : 1 – zu schwach, so nicht lesbar. Speichern ist gesperrt: Code dunkler oder Hintergrund heller wählen.`
     : (l.stufe === 'knapp' ? `Kontrast ${wert} : 1 – knapp. Funktioniert meist, unbedingt mit mehreren Handys testen.` : `Kontrast ${wert} : 1 – gut lesbar.`) +
       (l.invertiert ? ' Achtung: Der Code ist heller als sein Hintergrund. Manche ältere Handys lesen das nicht.' : '');
+
+  // download: the style shown here (also unsaved), with the donation link that is entered
+  const ohneLink = !sp().link, schlecht = l.stufe === 'schlecht';
+  $('#btnQrSvg').disabled = $('#btnQrPng').disabled = ohneLink || schlecht;
+  $('#qrDownloadHinweis').textContent = ohneLink ? 'Zum Herunterladen erst oben einen Spendenlink eintragen.'
+    : schlecht ? 'Herunterladen gesperrt, solange der Kontrast zu schwach ist.'
+    : 'Lädt genau diesen Code mit Ruhezone (heller Rand) herunter. SVG für Druck in jeder Größe, PNG für Bildschirm und Web.';
 }
 const qrStilSchlecht = () => entwurf && WK.qrLesbarkeit(qs()).stufe === 'schlecht';
 
@@ -238,6 +245,18 @@ farbe('#fEcken', (v) => { qs().eckenFarbe = v; });
 farbe('#fHintergrund', (v) => { qs().hintergrund = v; });
 feld('#fVerlauf', (v) => { qs().verlauf = v; if (v !== 'keiner' && !qs().farbe2) qs().farbe2 = qs().farbe === '#7a2e2e' ? '#1e5c45' : '#7a2e2e'; if (v === 'keiner') qs().farbe2 = ''; });
 feld('#fEckenGleich', (v) => { qs().eckenFarbe = v ? '' : qs().farbe; });
+async function qrHerunterladen(art) {
+  try {
+    const { blob, name } = await WK.qrDatei(sp().link, qs(), art, Number($('#qrPngGroesse').value));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast(`${name} heruntergeladen`);
+  } catch (err) { toast('Download fehlgeschlagen: ' + err.message, true); }
+}
+$('#btnQrSvg').addEventListener('click', () => qrHerunterladen('svg'));
+$('#btnQrPng').addEventListener('click', () => qrHerunterladen('png'));
 $('#btnQrStandard').addEventListener('click', () => { entwurf.qrStil = { ...WK.QR_STIL }; renderAlles(); });
 
 // own logo: rasterised to a square PNG (max 256 px) so the saved settings stay small
