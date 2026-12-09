@@ -330,11 +330,18 @@
 .cd-null .cd-zeit,.cd-ohne .cd-zeit,.cd-null .cd-titel,.cd-null .cd-sub{display:none}
 .cd-null .cd-los,.cd-ohne .cd-los{display:block}
 
-/* recipient logo (Kinderträume e.V.) on a light tile, top right of fullscreen boards */
-.fs-partner{position:absolute;top:44px;right:72px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.fs-partner-label{font-family:var(--font-sans);font-weight:500;font-size:17px;letter-spacing:5px;padding-left:5px;text-transform:uppercase;color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.7)}
-.fs-partner-kachel{background:#fff8e6;border-radius:10px;padding:12px 16px;box-shadow:0 0 0 2px rgba(226,187,102,.75),0 8px 26px rgba(0,0,0,.45)}
-.fs-partner-kachel img{display:block;width:230px;height:auto}
+/* recipient logo (Kinderträume e.V., gold) next to the THOMMYS mark, divided by a thin gold line.
+   Switched live: the mark slides between centre and its place left of the line, the logo fades. */
+.fs-mark{left:50%;right:auto;translate:-50% 0;transition:translate .9s var(--ease-wipe)}
+.fs--partner .fs-mark{translate:calc(-100% - 48px) 0}
+.fs-partner-box{position:absolute;inset:0;pointer-events:none;opacity:0;translate:24px 0;transition:opacity .6s ease,translate .9s var(--ease-wipe)}
+.fs--partner .fs-partner-box{opacity:1;translate:0 0;transition:opacity .7s .3s ease,translate .9s var(--ease-wipe)}
+.fs-partner-linie{position:absolute;top:60px;left:50%;width:1px;height:104px;background:linear-gradient(transparent,var(--gold-400),transparent);opacity:0}
+.fs.on .fs-partner-linie{animation:fsIn .8s .4s ease forwards}
+.static .fs-partner-linie,.fs.static .fs-partner-linie{opacity:1}
+.fs-partner{position:absolute;top:34px;left:calc(50% + 48px);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.fs-partner-label{font-family:var(--font-sans);font-weight:500;font-size:14px;letter-spacing:5px;text-transform:uppercase;color:var(--gold-400)}
+.fs-partner img{display:block;height:120px;width:auto;filter:drop-shadow(0 0 14px rgba(240,208,132,.3)) drop-shadow(0 3px 3px rgba(0,0,0,.5))}
 
 /* ================= Pause countdown (inside the Pausentafel) ================= */
 .fs-extras.mit-uhr{gap:90px}

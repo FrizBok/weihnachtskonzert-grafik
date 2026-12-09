@@ -45,6 +45,8 @@ function normalisiere(d) {
   companion.kuerzelVergeben(d.grafiken);
   // fullscreen boards from before the recipient logo show it unless switched off
   for (const g of d.grafiken) if (/^fs-/.test(g.typ) && g.felder && !('zeigeLogo' in g.felder)) g.felder.zeigeLogo = true;
+  // live switch for the Kinderträume logo on fullscreen boards (on by default, saved)
+  if (typeof d.einstellungen.partnerLogo !== 'boolean') d.einstellungen.partnerLogo = true;
   if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
   const alt = d.einstellungen.spendenEcke;
@@ -262,6 +264,7 @@ async function route(req, res) {
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
     neu.einstellungen.qrStil = daten.einstellungen.qrStil;
     neu.einstellungen.bauchbinden = daten.einstellungen.bauchbinden;
+    neu.einstellungen.partnerLogo = daten.einstellungen.partnerLogo;
     // The live view's columns are owned by /api/liveansicht (saved on every drag).
     neu.einstellungen.liveAnsicht = daten.einstellungen.liveAnsicht;
     normalisiere(neu);
@@ -340,6 +343,7 @@ async function route(req, res) {
     if ('spendenEcke' in b) live.spendenEcke = !!b.spendenEcke;
     if ('countdown' in b) live.countdown = !!b.countdown;
     if ('spendenQr' in b) live.spendenQr = !!b.spendenQr;
+    if ('partnerLogo' in b) { daten.einstellungen.partnerLogo = !!b.partnerLogo; speichereDaten(); }
     if ('aktiv' in b) {
       const g = b.aktiv ? finde(b.aktiv) : null;
       if (b.aktiv && !g) return json(res, 404, { fehler: 'Grafik nicht gefunden.' });
@@ -359,6 +363,14 @@ async function route(req, res) {
     live.bug = r[2] === 'toggle' ? !live.bug : r[2] === 'an' || r[2] === 'on';
     sendeZustand();
     return json(res, 200, { ok: true, bug: live.bug });
+  }
+  // Kinderträume logo next to THOMMYS on fullscreen boards; without it THOMMYS moves back to the centre
+  if ((r = p.match(/^\/api\/(partnerlogo|kindertraeume)\/(an|aus|on|off|toggle)$/))) {
+    const e = daten.einstellungen;
+    e.partnerLogo = r[2] === 'toggle' ? !e.partnerLogo : r[2] === 'an' || r[2] === 'on';
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, partnerLogo: e.partnerLogo });
   }
   // QR code in a corner (default bottom left), next to the donation corner if both share a corner
   if ((r = p.match(/^\/api\/(spendenqr|qr)\/(an|aus|on|off|toggle)$/))) {
