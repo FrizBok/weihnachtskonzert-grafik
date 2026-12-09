@@ -1,6 +1,6 @@
 {
   "name": "weihnachtskonzert-grafik",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Companion module for the Thommys Weihnachtskonzert graphics editor",
   "main": "src/main.js",
   "type": "module",

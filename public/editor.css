@@ -268,6 +268,12 @@ a.btn{text-decoration:none}
 .chip:hover{border-color:var(--gold);color:var(--fg)}
 .chip.is-on{border-color:var(--gold);color:var(--gold-hi);background:rgba(226,187,102,.14)}
 .chip.is-on::before{content:"✓ "}
+.groesse{display:inline-flex;margin-left:auto}
+.groesse .chip{border-radius:0;margin-left:-1px;min-width:26px}
+.groesse .chip:first-child{border-radius:12px 0 0 12px;margin-left:0}
+.groesse .chip:last-child{border-radius:0 12px 12px 0}
+.groesse .chip.wert{min-width:54px;font-variant-numeric:tabular-nums;color:var(--fg)}
+.groesse .chip:disabled{opacity:.4;cursor:default}
 
 .k-countdown .cd-info{margin-bottom:0}
 .k-spenden .betrag{font-size:36px}
@@ -354,3 +360,6 @@ input.spalte-titel-in{flex:1;min-width:0;padding:4px 8px;font-size:13px}
 .qr-download{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 .qr-download select{width:auto}
 #qrDownloadHinweis{text-align:center;margin:0}
+
+.qr-groesse{display:flex;align-items:center;gap:10px}
+.qr-groesse input[type=range]{flex:1;accent-color:var(--gold)}

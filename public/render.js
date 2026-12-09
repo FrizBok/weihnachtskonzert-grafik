@@ -383,7 +383,7 @@
   }
 
   // ----- donation corner (Spendenstand mit Skala), switched on/off independently of the graphics -----
-  const ECKE_STANDARD = { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false };
+  const ECKE_STANDARD = { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false, qrGroesse: 100 };
   const ecke = (e) => Object.assign({}, ECKE_STANDARD, (e && e.spendenEcke) || {});
   /** 25000 → "25.000" (scale marks; the amount above carries the € sign) */
   const zahl = (n) => fmt.format(Math.round(n));
@@ -436,8 +436,13 @@
     qrOptionen(el, e);
     return el;
   }
-  /** Transparent QR as a class, so CSS can cross-fade between the tile and the light code. */
-  function qrOptionen(el, e) { el.classList.toggle('sq--transparent', !!ecke(e).qrTransparent); }
+  /** Transparent QR as a class (CSS cross-fades tile and light code) and the size as a CSS variable. */
+  function qrOptionen(el, e) {
+    const k = ecke(e);
+    el.classList.toggle('sq--transparent', !!k.qrTransparent);
+    // size in percent of the normal tile; CSS scales code, padding and text with a transition
+    el.style.setProperty('--sq-s', String((Number(k.qrGroesse) || 100) / 100));
+  }
   const qrSignatur = (e) => JSON.stringify([ecke(e).qrPosition, e && e.spenden && e.spenden.link, e && e.spenden && e.spenden.linkAnzeige, e && e.qrStil]);
 
   /** After the element is in the DOM: draw QR codes and set progress bar width. */
