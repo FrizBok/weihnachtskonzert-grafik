@@ -32,7 +32,29 @@ let eckeEl = null, eckeSig = null;   // donation corner (Spendenstand mit Skala)
 let cdEl = null, uhrVersatz = 0;     // countdown board; server clock minus this clock
 let qrEl = null, qrSig = null;       // QR tile in a corner
 
-const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile, e.qrStil]);
+const signatur = (g, e) => JSON.stringify([g.typ, g.felder, e.spenden.link, e.spenden.linkAnzeige, e.spenden.ziel, e.fusszeile, e.qrStil, e.bauchbinden]);
+
+// ----- corners give way to the lower third: a corner that would overlap it is hidden while it is on air -----
+let bbMessung = null;   // { sig, rect } of the lower third on air
+/** Area of a lower third in stage pixels: built once invisibly (fonts are loaded), measured, removed again. */
+function bauchbindenFlaeche(g, e) {
+  const sig = signatur(g, e);
+  if (bbMessung && bbMessung.sig === sig) return bbMessung.rect;
+  const el = WK.build(g, e);
+  el.style.visibility = 'hidden';
+  stage.appendChild(el);
+  const r = el.getBoundingClientRect(), st = stage.getBoundingClientRect();
+  el.remove();
+  bbMessung = { sig, rect: { x1: r.left - st.left, y1: r.top - st.top, x2: r.right - st.left, y2: r.bottom - st.top } };
+  return bbMessung.rect;
+}
+/** Area of a corner from its target position (not the current one, it may be in the middle of a transition). */
+function eckFlaeche(el, seite, abstand, breite) {
+  const x1 = seite === 'left' ? abstand : 1920 - abstand - breite;
+  return { x1, x2: x1 + breite, y1: el.offsetTop, y2: el.offsetTop + el.offsetHeight };
+}
+const LUFT = 16; // minimum gap between a corner and the lower third
+const ueberlappt = (a, b) => !!a && !!b && a.x1 < b.x2 + LUFT && b.x1 < a.x2 + LUFT && a.y1 < b.y2 + LUFT && b.y1 < a.y2 + LUFT;
 
 // Keep "on" so all parts stay at their visible end state while the whole graphic fades out.
 // "static" (set after an on-air edit) forces 0s animations, so it must go first.
@@ -81,11 +103,12 @@ function anwenden({ daten, live }) {
   // Logo-Ecke hides automatically behind fullscreen boards and the countdown
   const vollbild = (g && WK.TYPEN[g.typ]?.gruppe === 'vollbild') || !!live.countdown;
   bug.classList.toggle('on', !!live.bug && !vollbild);
-  zeigeEcke(live, g, vollbild, altEinst);
+  const bb = g && WK.TYPEN[g.typ]?.gruppe === 'bauchbinde' ? bauchbindenFlaeche(g, einst) : null;
+  zeigeEcke(live, vollbild, altEinst, bb);
 }
 
-// Donation corner: hides behind fullscreen boards (they show the total themselves) and, in the
-// bottom left corner, while a lower third is on air there.
+// Donation corner: hides behind fullscreen boards (they show the total themselves) and while a
+// lower third is on air that it would overlap (depends on the lower third's alignment and width).
 let eckeDaTimer = null;
 /** Progress bar: empty at once, then grows to the current value after a short wait. */
 function fuelleNeu(el, warte) {
@@ -93,7 +116,7 @@ function fuelleNeu(el, warte) {
   setTimeout(() => WK.fertigstellen(eckeEl, einst, 0), warte);
 }
 
-function zeigeEcke(live, g, vollbild, altEinst) {
+function zeigeEcke(live, vollbild, altEinst, bb) {
   const k = WK.ecke(einst);
   const sig = WK.eckeSignatur(einst);
   if (!eckeEl || eckeSig !== sig) {
@@ -113,7 +136,9 @@ function zeigeEcke(live, g, vollbild, altEinst) {
     if (WK.eckeOptionen(eckeEl, einst) && eckeEl.classList.contains('on')) fuelleNeu(eckeEl, 450);
     if (altEinst) WK.aktualisiereStand(eckeEl, einst, eckeEl.classList.contains('on'));
   }
-  const verdeckt = vollbild || (k.position === 'unten-links' && !!g);
+  const seite = /rechts$/.test(k.position) ? 'right' : 'left';
+  const flaeche = eckFlaeche(eckeEl, seite, parseFloat(getComputedStyle(eckeEl)[seite]), eckeBreite());
+  const verdeckt = vollbild || ueberlappt(flaeche, bb);
   const an = !!live.spendenEcke && !verdeckt;
   if (an && !eckeEl.classList.contains('on')) {
     // shown again: start from the current total, the bar fills from empty
@@ -127,11 +152,14 @@ function zeigeEcke(live, g, vollbild, altEinst) {
   if (!an) { clearTimeout(eckeDaTimer); eckeEl.classList.remove('da'); }
   eckeEl.classList.toggle('on', an);
   eckeEl.classList.toggle('unter-logo', bug.classList.contains('on'));
-  zeigeQr(live, g, vollbild, an);
+  zeigeQr(live, vollbild, an, bb);
 }
+// target width of the corner (not offsetWidth: it may be in the middle of its width transition)
+const eckeBreite = () => 5 + (eckeEl.classList.contains('se--ohne-skala') ? 400 : 500);
+const QR_RAND = 70; // .sq--… in grafik.css
 
 // QR tile: same rules as the donation corner; when both share a corner it moves next to it.
-function zeigeQr(live, g, vollbild, eckeAn) {
+function zeigeQr(live, vollbild, eckeAn, bb) {
   const k = WK.ecke(einst);
   const sig = WK.qrSignatur(einst);
   if (qrSig !== sig) {
@@ -150,17 +178,27 @@ function zeigeQr(live, g, vollbild, eckeAn) {
   }
   if (!qrEl) return; // no donation link set
   WK.qrOptionen(qrEl, einst); // transparent: CSS cross-fades tile and light code
-  const verdeckt = vollbild || (k.qrPosition === 'unten-links' && !!g);
-  qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
   const neben = eckeAn && k.qrPosition === k.position;
   qrEl.classList.toggle('neben', neben);
   // horizontal offset: corner position + width of the donation corner + gap
   const seite = /rechts$/.test(k.qrPosition) ? 'right' : 'left';
   qrEl.style.left = qrEl.style.right = '';
-  // target width of the corner (not offsetWidth: it may be in the middle of its width transition)
-  const breite = 5 + (eckeEl.classList.contains('se--ohne-skala') ? 400 : 500);
-  if (neben) qrEl.style[seite] = (parseFloat(getComputedStyle(eckeEl)[seite]) + breite + 24) + 'px';
+  const abstand = neben ? parseFloat(getComputedStyle(eckeEl)[seite]) + eckeBreite() + 24 : QR_RAND;
+  if (neben) qrEl.style[seite] = abstand + 'px';
   qrEl.classList.toggle('unter-logo', bug.classList.contains('on'));
+  const verdeckt = vollbild || ueberlappt(qrFlaeche(qrEl, k, seite, abstand), bb);
+  qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
+}
+
+/** Area of the QR tile at its target size (its size animates, so offsetWidth may still be the old one). Mirrors .sq-… in grafik.css. */
+function qrFlaeche(el, k, seite, abstand) {
+  const sk = (Number(k.qrGroesse) || 100) / 100, rand = Math.max(6, 10 * sk), code = 136 * sk;
+  const text = el.querySelector('.sq-text');
+  const breite = Math.max(code + 2 * rand, text ? text.scrollWidth + 2 * rand : 0);
+  const hoehe = code + rand + (text ? Math.max(5, 7 * sk) + Math.max(4, 6 * sk) + 1.25 * Math.max(12, 14 * sk) : rand);
+  const f = eckFlaeche(el, seite, abstand, breite);
+  if (/^unten/.test(k.qrPosition)) f.y1 = f.y2 - hoehe; else f.y2 = f.y1 + hoehe;
+  return f;
 }
 
 // Countdown board: lies under all other graphics, counts down to the confirmed target time.

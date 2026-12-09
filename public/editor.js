@@ -77,18 +77,25 @@ $('#list').addEventListener('click', (e) => {
 function waehle(id) { auswahl = id; formFuer = null; renderAlles(); }
 
 // ---------- form ----------
+// the form is rebuilt when the graphic or the default alignment (shown as „Standard (…)“) changes
+const formSig = (g) => JSON.stringify(g) + auswahl + WK.standardAusrichtung(g.typ, entwurf.einstellungen);
 function renderFormular() {
   const g = auswahl && grafik(auswahl);
   const card = $('#formCard');
   if (!g) { card.innerHTML = '<div class="empty">Links eine Grafik wählen oder mit „+ Neu“ anlegen.</div>'; formFuer = null; return; }
-  const sig = JSON.stringify(g);
-  if (formFuer === sig + auswahl) return;
-  formFuer = sig + auswahl;
+  if (formFuer === formSig(g)) return;
+  formFuer = formSig(g);
   const t = TYPEN[g.typ];
   const felder = t.felder.map(([k, label, art]) => {
     const v = g.felder[k];
     if (art === 'bool') return `<label class="check"><input type="checkbox" data-feld="${k}" id="f_${k}" ${v ? 'checked' : ''}>${esc(label)}</label>`;
     if (art === 'bg') return `<label class="f">${esc(label)}<select data-feld="${k}" id="f_${k}"><option value="nacht"${v !== 'plakat' ? ' selected' : ''}>Nachtblau</option><option value="plakat"${v === 'plakat' ? ' selected' : ''}>Plakat (unscharf)</option></select></label>`;
+    if (art === 'ausr') {
+      // empty = follow the default from the settings page („Bauchbinden“); the Opener is centered by default
+      const std = WK.AUSRICHTUNGEN[WK.standardAusrichtung(g.typ, entwurf.einstellungen)];
+      const opt = [['', `Standard (${std})`], ...Object.entries(WK.AUSRICHTUNGEN)];
+      return `<label class="f">${esc(label)}<select data-feld="${k}" id="f_${k}">${opt.map(([w, t]) => `<option value="${w}"${(v || '') === w ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    }
     return `<label class="f wide">${esc(label)}<input type="text" data-feld="${k}" id="f_${k}" value="${esc(v)}"></label>`;
   }).join('');
   card.innerHTML = `
@@ -119,7 +126,7 @@ $('#formCard').addEventListener('input', (e) => {
   else if (el.dataset.meta === 'standzeit') g.standzeit = Math.max(0, Number(el.value) || 0);
   else if (el.dataset.meta === 'kuerzel') { g.kuerzel = el.value.trim().toLowerCase(); pruefeKuerzel(); }
   else return;
-  formFuer = JSON.stringify(g) + auswahl;
+  formFuer = formSig(g);
   renderListe(); renderVorschau(); renderSpeicherStatus(); renderLive();
 });
 

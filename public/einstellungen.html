@@ -133,13 +133,28 @@
       </div>
     </section>
 
+    <!-- ===== lower thirds ===== -->
+    <section class="card">
+      <h2>Bauchbinden</h2>
+      <div class="stack">
+        <label class="f">Ausrichtung
+          <select id="bAusrichtung">
+            <option value="links">Linksbündig</option>
+            <option value="mitte">Mittig</option>
+            <option value="rechts">Rechtsbündig</option>
+          </select>
+        </label>
+        <p class="hint">Gilt für alle Bauchbinden, die im Editor auf „Standard“ stehen; dort lässt sie sich pro Bauchbinde überschreiben. Der Opener ist standardmäßig mittig. Ecken-Einblendungen (Spendenstand, QR-Code), die von einer Bauchbinde überdeckt würden, blenden sich so lange aus.</p>
+      </div>
+    </section>
+
     <!-- ===== donation corner ===== -->
     <section class="card">
       <h2>Spendenstand-Ecke</h2>
       <div class="stack">
         <label class="f">Ecke in der Ausgabe
           <select id="ePosition">
-            <option value="unten-rechts">Unten rechts</option>
+            <option value="unten-rechts">Unten rechts (weicht Bauchbinden aus)</option>
             <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>
             <option value="oben-links">Oben links</option>
             <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
@@ -152,7 +167,7 @@
         <label class="f">QR-Code-Ecke
           <select id="eQrPosition">
             <option value="unten-links">Unten links (weicht Bauchbinden aus)</option>
-            <option value="unten-rechts">Unten rechts</option>
+            <option value="unten-rechts">Unten rechts (weicht Bauchbinden aus)</option>
             <option value="oben-links">Oben links</option>
             <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
           </select>

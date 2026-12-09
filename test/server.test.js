@@ -161,6 +161,18 @@ test('QR style: defaults, saving, validation, editor save keeps it', async () =>
   await send('PUT', '/api/einstellungen', { qrStil: { muster: 'quadrat', ecken: 'quadrat', farbe2: '', verlauf: 'keiner', mitte: 'stern' } });
 });
 
+test('lower third alignment: default, saving, validation, editor save keeps it', async () => {
+  assert.deepStrictEqual((await get('/api/daten')).daten.einstellungen.bauchbinden, { ausrichtung: 'links' });
+  await send('PUT', '/api/einstellungen', { bauchbinden: { ausrichtung: 'rechts' } });
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.bauchbinden.ausrichtung, 'rechts');
+  const { daten } = await get('/api/daten');
+  daten.einstellungen.bauchbinden.ausrichtung = 'links';
+  await send('PUT', '/api/daten', daten);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.bauchbinden.ausrichtung, 'rechts');
+  await send('PUT', '/api/einstellungen', { bauchbinden: { ausrichtung: 'schief', fremd: 1 } });
+  assert.deepStrictEqual((await get('/api/daten')).daten.einstellungen.bauchbinden, { ausrichtung: 'links' });
+});
+
 test('standzeit hides automatically', async () => {
   const { daten } = await get('/api/daten');
   daten.grafiken[0].standzeit = 0.2;
