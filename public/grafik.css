@@ -330,8 +330,12 @@
 .cd-null .cd-zeit,.cd-ohne .cd-zeit,.cd-null .cd-titel,.cd-null .cd-sub{display:none}
 .cd-null .cd-los,.cd-ohne .cd-los{display:block}
 
-/* recipient logo (Kinderträume e.V., gold) next to the THOMMYS mark, divided by a thin gold line */
-.fs--partner .fs-mark{left:auto;right:calc(50% + 48px)}
+/* recipient logo (Kinderträume e.V., gold) next to the THOMMYS mark, divided by a thin gold line.
+   Switched live: the mark slides between centre and its place left of the line, the logo fades. */
+.fs-mark{left:50%;right:auto;translate:-50% 0;transition:translate .9s var(--ease-wipe)}
+.fs--partner .fs-mark{translate:calc(-100% - 48px) 0}
+.fs-partner-box{position:absolute;inset:0;pointer-events:none;opacity:0;translate:24px 0;transition:opacity .6s ease,translate .9s var(--ease-wipe)}
+.fs--partner .fs-partner-box{opacity:1;translate:0 0;transition:opacity .7s .3s ease,translate .9s var(--ease-wipe)}
 .fs-partner-linie{position:absolute;top:60px;left:50%;width:1px;height:104px;background:linear-gradient(transparent,var(--gold-400),transparent);opacity:0}
 .fs.on .fs-partner-linie{animation:fsIn .8s .4s ease forwards}
 .static .fs-partner-linie,.fs.static .fs-partner-linie{opacity:1}

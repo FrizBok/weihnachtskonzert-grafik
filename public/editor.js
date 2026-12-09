@@ -289,6 +289,7 @@ const ausblenden = () => api('POST', '/api/live', { aktiv: null }).catch((e) => 
 $('#btnTake').addEventListener('click', einblenden);
 $('#btnOff').addEventListener('click', ausblenden);
 $('#btnBug').addEventListener('click', () => api('POST', '/api/live', { bug: !server.live.bug }).catch((e) => toast(e.message, true)));
+$('#btnPartner').addEventListener('click', () => api('GET', '/api/partnerlogo/toggle').catch((e) => toast(e.message, true)));
 $('#btnCountdown').addEventListener('click', () => api('POST', '/api/live', { countdown: !server.live.countdown }).catch((e) => toast(e.message, true)));
 $('#btnEcke').addEventListener('click', () => api('POST', '/api/live', { spendenEcke: !server.live.spendenEcke }).catch((e) => toast(e.message, true)));
 $('#btnQr').addEventListener('click', () => {
@@ -322,6 +323,7 @@ function renderLive() {
   $('#monitor').classList.toggle('onair', !!g);
   $('#monTag').textContent = g ? 'AUF SENDUNG' : 'PROGRAMM';
   schalter('#btnBug', live.bug, '#ledBug');
+  schalter('#btnPartner', daten.einstellungen.partnerLogo !== false, '#ledPartner');
   schalter('#btnEcke', live.spendenEcke, '#ledEcke');
   schalter('#btnCountdown', live.countdown);
   renderCountdown();

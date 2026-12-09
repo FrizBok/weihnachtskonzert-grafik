@@ -332,6 +332,9 @@
       <div class="fs-goal-row"><span><b data-prozent>${Math.floor(s.prozent)} %</b> erreicht</span><span>Ziel ${euro(s.ziel)}</span></div></div>`);
   }
 
+  /** Kinderträume logo on a fullscreen board: switched on for the graphic and by the live switch (Editor / Companion). */
+  const partnerAn = (g, e) => !!(g && /^fs-/.test(g.typ) && g.felder && g.felder.zeigeLogo && (!e || e.partnerLogo !== false));
+
   const HINTERGRUENDE = { nacht: 'Nachtblau', lichter: 'Goldene Lichter', plakat: 'Plakat (unscharf)' };
 
   // ----- pause countdown: "15" = minutes from the moment the board goes on air, "21:15" = time of day -----
@@ -372,7 +375,7 @@
 
   function vollbild(g, e) {
     const f = g.felder || {}, el = document.createElement('div');
-    el.className = 'fs fs--' + g.typ + (f.zeigeLogo ? ' fs--partner' : '');
+    el.className = 'fs fs--' + g.typ + (partnerAn(g, e) ? ' fs--partner' : '');
     const bg = HINTERGRUENDE[f.hintergrund] ? f.hintergrund : 'nacht';
     let body = '';
     const s = stand(e);
@@ -437,7 +440,7 @@
       <span class="spark" style="right:300px;bottom:139px;animation-delay:1.6s"></span>
       <span class="fs-rule top"></span><span class="fs-rule bot"></span>
       <div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div>
-      ${f.zeigeLogo ? `<span class="fs-partner-linie"></span><div class="fs-partner rise" style="--d:.45s"><div class="fs-partner-label">zugunsten von</div><img src="img/kindertraeume.png" alt="Kinderträume e.V."></div>` : ''}
+      ${f.zeigeLogo ? `<div class="fs-partner-box"><span class="fs-partner-linie"></span><div class="fs-partner rise" style="--d:.45s"><div class="fs-partner-label">zugunsten von</div><img src="img/kindertraeume.png" alt="Kinderträume e.V."></div></div>` : ''}
       <div class="fs-body">${body}</div>
       ${e.fusszeile ? `<div class="fs-foot rise" style="--d:1.2s">${esc(e.fusszeile)}</div>` : ''}`;
     return el;
@@ -603,5 +606,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, AUSRICHTUNGEN, ausrichtung, standardAusrichtung, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText, HINTERGRUENDE, pauseLesen, pauseZiel, pauseStellen };
+  global.WK = { TYPEN, standardFelder, AUSRICHTUNGEN, ausrichtung, standardAusrichtung, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText, HINTERGRUENDE, partnerAn, pauseLesen, pauseZiel, pauseStellen };
 })(window);

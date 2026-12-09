@@ -70,6 +70,11 @@ const ICONS = {
     <line x1="36" y1="7.5" x2="36" y2="19" stroke="${GH}" stroke-width="2.2" stroke-linecap="round"/>`,
   logo: screen(`<rect x="44" y="10.2" width="10.5" height="2" rx="1" fill="${GH}"/><rect x="46" y="13.6" width="8.5" height="1.2" rx=".6" fill="${C}"/>
     <circle cx="47.6" cy="17" r="1.1" fill="${R}"/><rect x="49.3" y="16.4" width="5.2" height="1.1" rx=".55" fill="${C}" opacity=".8"/>`),
+  // Kinderträume logo: THOMMYS mark | thin line | balloon with string next to it
+  partner: screen(`<rect x="19" y="14" width="12" height="2.2" rx="1.1" fill="${GH}"/><rect x="20.5" y="17.6" width="9" height="1.4" rx=".7" fill="${C}"/>
+    <line x1="36" y1="11" x2="36" y2="27" stroke="${G}" stroke-width=".7"/>
+    <ellipse cx="47" cy="14" rx="3.1" ry="3.8" fill="url(#gold)"/><path d="M47 17.8 c-1.6 2.4 1.6 3.6 0 6.2" fill="none" stroke="${G}" stroke-width=".7"/>
+    <rect x="40" y="25.2" width="13" height="1.6" rx=".8" fill="${G}"/>`),
   // white outlines keep the dot visible when the button itself turns red
   live: `<circle cx="36" cy="19" r="10.5" fill="none" stroke="${C}" stroke-width="1.2" opacity=".6"/><circle cx="36" cy="19" r="6.5" fill="${R}" stroke="#fff" stroke-width="1.4"/>
     <circle cx="34.2" cy="17.2" r="1.8" fill="#fff" opacity=".45"/>`,
@@ -83,7 +88,7 @@ const ICONS = {
     <circle cx="36" cy="20.5" r="1.4" fill="${C}"/>`,
 };
 
-const LABEL = { person: 'Thommy', titel: 'O du fröhliche', opener: 'Opener', spende: 'Spenden­aufruf', 'fs-qr': 'Vollbild QR', 'fs-stand': 'Spenden­stand', 'fs-kombi': 'QR + Stand', 'fs-pause': 'Pause', 'fs-ende': 'Endtafel', aus: 'AUS', logo: 'LOGO', live: 'LIVE', spenden: '12.480 €', countdown: '12:34' };
+const LABEL = { person: 'Thommy', titel: 'O du fröhliche', opener: 'Opener', spende: 'Spenden­aufruf', 'fs-qr': 'Vollbild QR', 'fs-stand': 'Spenden­stand', 'fs-kombi': 'QR + Stand', 'fs-pause': 'Pause', 'fs-ende': 'Endtafel', aus: 'AUS', logo: 'LOGO', live: 'LIVE', spenden: '12.480 €', countdown: '12:34', partner: 'KINDER­TRÄUME' };
 
 const DEFS = `<defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c9"/><stop offset=".38" stop-color="#f0d084"/><stop offset=".62" stop-color="#c9973f"/><stop offset="1" stop-color="#f0d084"/></linearGradient>
@@ -127,7 +132,7 @@ async function los() {
   for (const [name, b64] of Object.entries(pngs)) {
     for (const bg of ['#0a1430', name.startsWith('fs-') ? '#13234d' : null, '#e0453a'].filter(Boolean)) {
       const f = document.createElement('figure');
-      const farbe = bg === '#e0453a' ? '#ffffff' : ['logo', 'spenden', 'countdown'].includes(name) ? '#e2bb66' : '#f3e6c6';
+      const farbe = bg === '#e0453a' ? '#ffffff' : ['logo', 'spenden', 'countdown', 'partner'].includes(name) ? '#e2bb66' : '#f3e6c6';
       f.innerHTML = `<div class="btn"><div class="bar">1/1</div><div class="inhalt" style="background:${bg}">
         <img src="data:image/png;base64,${b64}" style="${lage(LAYOUT.icon)}" alt="">
         <span style="${lage(LAYOUT.text)};color:${farbe}">${LABEL[name]}</span></div></div>${name}`;

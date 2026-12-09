@@ -208,3 +208,20 @@ test('QR corner size: variable, actions and presets', async () => {
 	assert.strictEqual(variante(defs.qr_groesse_plus, 'simple').style.text, 'QR +\n$(wk:qr_groesse)')
 	assert.deepStrictEqual(variante(defs.qr_groesse_minus, 'simple').steps[0].down[0], { actionId: 'qr_groesse', options: { art: 'minus', prozent: 150 } })
 })
+
+test('Kinderträume logo: variable, action, feedback and preset', async () => {
+	const an = { daten: { grafiken: [], einstellungen: { spenden: {} } }, live: {} }
+	const aus = { daten: { grafiken: [], einstellungen: { spenden: {}, partnerLogo: false } }, live: {} }
+	assert.strictEqual(def.variablenWerte(an, true).kindertraeume, 'an')
+	assert.strictEqual(def.variablenWerte(aus, true).kindertraeume, 'aus')
+
+	const pfade = []
+	const a = def.aktionen({ grafiken: () => [], steuere: async (p) => pfade.push(p) })
+	await a.kindertraeume.callback({ options: { modus: 'toggle' } })
+	await a.kindertraeume.callback({ options: { modus: 'aus' } })
+	assert.deepStrictEqual(pfade, ['/api/partnerlogo/toggle', '/api/partnerlogo/aus'])
+
+	const { struktur, defs } = def.presets([], 'wk')
+	assert.ok(struktur.find((s) => s.id === 'steuerung').definitions.includes('kindertraeume'))
+	assert.deepStrictEqual(variante(defs.kindertraeume, 'simple').steps[0].down[0], { actionId: 'kindertraeume', options: { modus: 'toggle' } })
+})

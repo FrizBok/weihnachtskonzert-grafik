@@ -54,6 +54,7 @@ export function variablenDefinitionen(grafiken) {
 		live_kuerzel: { name: 'Kürzel der Grafik, die gerade live ist ("aus", wenn nichts)' },
 		live_typ: { name: 'Art der Live-Grafik (Bauchbinde / Vollbild)' },
 		logo: { name: 'Logo-Ecke ("an" / "aus")' },
+		kindertraeume: { name: 'Kinderträume-Logo auf Vollbildern ("an" / "aus")' },
 		spendenecke: { name: 'Spendenstand-Ecke ("an" / "aus")' },
 		countdown: { name: 'Countdown: verbleibende Zeit, z. B. 12:34 (leer, wenn keine Zeit gesetzt)' },
 		countdown_bis: { name: 'Countdown: Zielzeit, z. B. 18:00' },
@@ -78,6 +79,7 @@ export function variablenWerte(z, verbunden, jetzt = Date.now()) {
 		live_kuerzel: g ? g.kuerzel : 'aus',
 		live_typ: g ? (istVollbild(g) ? 'Vollbild' : 'Bauchbinde') : '',
 		logo: z.live?.bug ? 'an' : 'aus',
+		kindertraeume: z.daten?.einstellungen?.partnerLogo === false ? 'aus' : 'an',
 		spendenecke: z.live?.spendenEcke ? 'an' : 'aus',
 		countdown: countdownText(ziel, jetzt),
 		countdown_bis: ziel ? new Date(ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '',
@@ -143,6 +145,12 @@ export function aktionen({ grafiken, steuere }) {
 				] },
 			],
 			callback: async (a) => steuere(`/api/logo/${a.options.modus || 'toggle'}`),
+		},
+		kindertraeume: {
+			name: 'Kinderträume-Logo (Vollbilder)',
+			description: 'Logo von Kinderträume e.V. neben THOMMYS auf den Vollbildern ein- oder ausblenden. Ohne Logo rückt THOMMYS in die Mitte.',
+			options: [MODUS],
+			callback: async (a) => steuere(`/api/partnerlogo/${a.options.modus || 'toggle'}`),
 		},
 		spendenecke: {
 			name: 'Spendenstand-Ecke',
@@ -266,6 +274,13 @@ export function feedbacks({ grafiken, zustand }) {
 			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
 			options: [],
 			callback: () => !!zustand().live?.bug,
+		},
+		kindertraeume: {
+			type: 'boolean',
+			name: 'Kinderträume-Logo ist an',
+			defaultStyle: { bgcolor: FARBE.rot, color: FARBE.weiss },
+			options: [],
+			callback: () => zustand().daten?.einstellungen?.partnerLogo !== false,
 		},
 		spendenecke: {
 			type: 'boolean',
@@ -423,6 +438,16 @@ export function presets(grafiken, label) {
 		steps: [{ down: [{ actionId: 'logo', options: { modus: 'toggle' } }], up: [] }],
 		feedbacks: [{ feedbackId: 'logo', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
 	})
+	defs.kindertraeume = taste({
+		name: 'Kinderträume-Logo an/aus',
+		keywords: ['Kinderträume', 'Logo', 'Partner', 'Vollbild'],
+		icon: 'partner',
+		text: 'KINDER­TRÄUME',
+		color: FARBE.gold,
+		bgcolor: FARBE.nacht,
+		steps: [{ down: [{ actionId: 'kindertraeume', options: { modus: 'toggle' } }], up: [] }],
+		feedbacks: [{ feedbackId: 'kindertraeume', options: {}, bgcolor: FARBE.rot, color: FARBE.weiss }],
+	})
 	defs.spendenecke = taste({
 		name: 'Spendenstand-Ecke an/aus',
 		keywords: ['Spenden', 'Skala', 'Ziel'],
@@ -524,7 +549,7 @@ export function presets(grafiken, label) {
 	const struktur = [
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
 		{ id: 'vollbild', name: 'Vollbild-Grafiken', description: 'QR-Code, Spendenstand, Pause, Ende', definitions: vollbilder },
-		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'spendenqr', 'ecke_skala', 'ecke_transparent', 'ecke_qrtransparent', 'qr_groesse_minus', 'qr_groesse_plus', 'anzeige_live', 'anzeige_spenden'] },
+		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'kindertraeume', 'spendenecke', 'spendenqr', 'ecke_skala', 'ecke_transparent', 'ecke_qrtransparent', 'qr_groesse_minus', 'qr_groesse_plus', 'anzeige_live', 'anzeige_spenden'] },
 		{ id: 'countdown', name: 'Countdown', description: 'Tafel ein/aus mit Restzeit, Countdown auf 5/10/15 Minuten stellen', definitions: ['countdown', 'countdown_5', 'countdown_10', 'countdown_15'] },
 	]
 	return { struktur, defs }

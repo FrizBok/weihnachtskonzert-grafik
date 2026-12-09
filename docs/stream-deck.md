@@ -2,10 +2,10 @@
 
 ## Eigenes Companion-Modul (empfohlen)
 
-Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.7.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
+Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.8.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
 
 **Installieren (einmalig):**
-1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.7.0.tgz` auswählen.
+1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.8.0.tgz` auswählen.
 2. Unter **Connections** die Verbindung **Weihnachtskonzert Grafik** hinzufügen. Rechner `127.0.0.1` und Port `8080` eintragen, wenn alles auf einem PC läuft.
 3. Die Verbindung wird grün, sobald der Grafik-Server läuft.
 
@@ -39,6 +39,7 @@ Pro Taste eine Press-Aktion **Generic HTTP: GET** mit dem Pfad:
 | Grafik ein/aus (z. B. Thommy) | `/api/zeigen/thommy?toggle` |
 | Alles ausblenden | `/api/aus` |
 | Logo-Ecke an/aus | `/api/logo/toggle` |
+| Kinderträume-Logo auf Vollbildern an/aus | `/api/partnerlogo/toggle` (auch `/an`, `/aus`) |
 | Spendenstand-Ecke an/aus | `/api/spendenecke/toggle` |
 | Countdown-Tafel an/aus | `/api/countdown/toggle` |
 | Countdown auf 10 Minuten | `/api/countdown/start?minuten=10` |

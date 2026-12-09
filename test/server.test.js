@@ -292,3 +292,18 @@ test('countdown: only a confirmed time is used, by minutes or time of day', asyn
   assert.strictEqual((await get('/api/countdown/toggle')).countdown, true);
   assert.strictEqual((await get('/api/countdown/start?minuten=5&an=1')).an, true);
 });
+
+test('Kinderträume logo: on by default, live switch saved, editor save keeps it', async () => {
+  let d = (await get('/api/daten')).daten;
+  assert.strictEqual(d.einstellungen.partnerLogo, true);
+  assert.ok(d.grafiken.filter((g) => /^fs-/.test(g.typ)).every((g) => g.felder.zeigeLogo === true));
+  assert.strictEqual((await get('/api/partnerlogo/toggle')).partnerLogo, false);
+  d = (await get('/api/daten')).daten;
+  d.einstellungen.partnerLogo = true;
+  assert.strictEqual((await send('PUT', '/api/daten', d)).status, 200);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.partnerLogo, false);
+  assert.strictEqual((await get('/api/kindertraeume/an')).partnerLogo, true);
+  assert.strictEqual((await send('POST', '/api/live', { partnerLogo: false })).body.ok, true);
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.partnerLogo, false);
+  await get('/api/partnerlogo/an');
+});
