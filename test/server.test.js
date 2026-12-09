@@ -97,10 +97,10 @@ test('donation corner: toggle, settings with defaults and validation', async () 
   await get('/api/spendenecke/aus');
 
   let e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
-  assert.deepStrictEqual(e, { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false });
+  assert.deepStrictEqual(e, { position: 'unten-rechts', titel: 'Bisher gespendet', skala: true, transparent: false, qrPosition: 'unten-links', qrTransparent: false, qrGroesse: 100 });
   await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true } });
   e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
-  assert.deepStrictEqual(e, { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true, qrPosition: 'unten-links', qrTransparent: false });
+  assert.deepStrictEqual(e, { position: 'oben-links', titel: 'Spenden', skala: false, transparent: true, qrPosition: 'unten-links', qrTransparent: false, qrGroesse: 100 });
   await send('PUT', '/api/einstellungen', { spendenEcke: { position: 'mitte', qrPosition: 'irgendwo' } });
   e = (await get('/api/daten')).daten.einstellungen.spendenEcke;
   assert.strictEqual(e.position, 'unten-rechts');
@@ -123,6 +123,22 @@ test('donation corner: toggle, settings with defaults and validation', async () 
   assert.strictEqual((await get('/api/spendenqr/transparent/toggle')).qrTransparent, true);
   assert.strictEqual((await get('/api/daten')).daten.einstellungen.spendenEcke.qrTransparent, true);
   assert.strictEqual((await get('/api/spendenqr/transparent/aus')).qrTransparent, false);
+
+  // QR corner size: steps of 10 %, a fixed value, limits 50–250 %, back to standard; saved
+  assert.strictEqual((await get('/api/spendenqr/groesse/plus')).qrGroesse, 110);
+  assert.strictEqual((await get('/api/qr/groesse/groesser')).qrGroesse, 120);
+  assert.strictEqual((await get('/api/spendenqr/groesse/minus')).qrGroesse, 110);
+  assert.strictEqual((await get('/api/spendenqr/groesse/175')).qrGroesse, 175);
+  assert.strictEqual(JSON.parse(fs.readFileSync(process.env.DATA_FILE, 'utf8')).einstellungen.spendenEcke.qrGroesse, 175);
+  assert.strictEqual((await get('/api/spendenqr/groesse/999')).qrGroesse, 250);
+  assert.strictEqual((await get('/api/spendenqr/groesse/plus')).qrGroesse, 250);
+  assert.strictEqual((await get('/api/spendenqr/groesse/10')).qrGroesse, 50);
+  assert.strictEqual((await get('/api/spendenqr/groesse/kleiner')).qrGroesse, 50);
+  await send('PUT', '/api/einstellungen', { spendenEcke: { qrGroesse: 'quatsch' } });
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.spendenEcke.qrGroesse, 100);
+  await send('PUT', '/api/einstellungen', { spendenEcke: { qrGroesse: 133.6 } });
+  assert.strictEqual((await get('/api/daten')).daten.einstellungen.spendenEcke.qrGroesse, 134);
+  assert.strictEqual((await get('/api/spendenqr/groesse/standard')).qrGroesse, 100);
   await send('PUT', '/api/einstellungen', { spendenEcke: { titel: 'Bisher gespendet', skala: true, transparent: false } });
 });
 

@@ -186,8 +186,19 @@ function zeigeQr(live, vollbild, eckeAn, bb) {
   const abstand = neben ? parseFloat(getComputedStyle(eckeEl)[seite]) + eckeBreite() + 24 : QR_RAND;
   if (neben) qrEl.style[seite] = abstand + 'px';
   qrEl.classList.toggle('unter-logo', bug.classList.contains('on'));
-  const verdeckt = vollbild || ueberlappt(eckFlaeche(qrEl, seite, abstand, qrEl.offsetWidth), bb);
+  const verdeckt = vollbild || ueberlappt(qrFlaeche(qrEl, k, seite, abstand), bb);
   qrEl.classList.toggle('on', !!live.spendenQr && !verdeckt);
+}
+
+/** Area of the QR tile at its target size (its size animates, so offsetWidth may still be the old one). Mirrors .sq-… in grafik.css. */
+function qrFlaeche(el, k, seite, abstand) {
+  const sk = (Number(k.qrGroesse) || 100) / 100, rand = Math.max(6, 10 * sk), code = 136 * sk;
+  const text = el.querySelector('.sq-text');
+  const breite = Math.max(code + 2 * rand, text ? text.scrollWidth + 2 * rand : 0);
+  const hoehe = code + rand + (text ? Math.max(5, 7 * sk) + Math.max(4, 6 * sk) + 1.25 * Math.max(12, 14 * sk) : rand);
+  const f = eckFlaeche(el, seite, abstand, breite);
+  if (/^unten/.test(k.qrPosition)) f.y1 = f.y2 - hoehe; else f.y2 = f.y1 + hoehe;
+  return f;
 }
 
 // Countdown board: lies under all other graphics, counts down to the confirmed target time.

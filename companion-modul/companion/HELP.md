@@ -13,7 +13,7 @@ Steuert den Grafik-Editor von Thommys Weihnachtskonzert (Bauchbinden und Vollbil
 Unter **Presets** stehen immer die aktuellen Grafiken aus dem Editor:
 
 - **Bauchbinden** und **Vollbild-Grafiken**: eine Taste pro Grafik. Drücken blendet ein, nochmal drücken blendet aus. Solange die Grafik live ist, ist die Taste rot.
-- **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), SPENDEN ECKE (Spendenstand mit Skala in einer Ecke), QR ECKE (Spenden-QR-Code, Standard unten links), SKALA und TRANSPARENT (Aussehen der Spendenstand-Ecke) sowie QR TRANSPARENT (QR-Code ohne Kachel), gold = an, Anzeige „was ist live?“ und Spendenstand.
+- **Steuerung & Anzeigen**: AUS (alles ausblenden), LOGO (Logo-Ecke), SPENDEN ECKE (Spendenstand mit Skala in einer Ecke), QR ECKE (Spenden-QR-Code, Standard unten links), SKALA und TRANSPARENT (Aussehen der Spendenstand-Ecke) sowie QR TRANSPARENT (QR-Code ohne Kachel), gold = an, QR − und QR + (Größe der QR-Code-Ecke, zeigt die aktuelle Größe), Anzeige „was ist live?“ und Spendenstand.
 - **Countdown**: Countdown-Tafel ein/aus (die Taste zeigt die Restzeit) und Tasten, die den Countdown auf 5, 10 oder 15 Minuten stellen.
 
 Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon belegt sind, ändert sich der Name von selbst mit.
@@ -28,6 +28,7 @@ Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon bele
 - **Countdown stellen**: in X Minuten oder um eine feste Uhrzeit (HH:MM), optional Tafel gleich einblenden. Wirkt sofort, wie „Bestätigen“ im Editor.
 - **QR-Code-Ecke**: Umschalten, Einblenden oder Ausblenden
 - **Spenden-Ecken: Skala / Transparent**: Skala mit Spendenziel, transparenten Stil der Spendenstand-Ecke oder transparenten QR-Code umschalten, ein- oder ausschalten
+- **QR-Code-Ecke: Größe**: größer oder kleiner in 10-%-Schritten, feste Größe (50 bis 250 %) oder zurück auf 100 %
 
 ### Feedbacks
 
@@ -41,4 +42,4 @@ Neue oder umbenannte Grafiken erscheinen automatisch. Auf Tasten, die schon bele
 
 ### Variablen
 
-`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenecke`, `spendenqr`, `countdown` (Restzeit, z. B. 12:34), `countdown_bis` (Zielzeit), `countdown_tafel`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.
+`live_name`, `live_kuerzel`, `live_typ`, `logo`, `spendenecke`, `spendenqr`, `qr_groesse` (z. B. 120 %), `countdown` (Restzeit, z. B. 12:34), `countdown_bis` (Zielzeit), `countdown_tafel`, `spendenstand`, `spendenstand_zahl`, `verbunden` sowie `name_<kürzel>` für jede Grafik.

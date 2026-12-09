@@ -81,6 +81,12 @@ function pruefeBauchbinden(b) {
   for (const k of Object.keys(b)) if (!(k in BAUCHBINDEN)) delete b[k];
   return b;
 }
+// QR corner size in percent of the normal size (136 px code): 50 to 250, in whole percent
+const QR_GROESSE = { min: 50, max: 250, schritt: 10 };
+function qrGroesse(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(QR_GROESSE.max, Math.max(QR_GROESSE.min, n)) : SPENDEN_ECKE.qrGroesse;
+}
 function pruefeEcke(e) {
   if (!ECKEN.includes(e.position)) e.position = SPENDEN_ECKE.position;
   if (!ECKEN.includes(e.qrPosition)) e.qrPosition = SPENDEN_ECKE.qrPosition;
@@ -88,6 +94,7 @@ function pruefeEcke(e) {
   e.skala = e.skala !== false;
   e.transparent = e.transparent === true;
   e.qrTransparent = e.qrTransparent === true;
+  e.qrGroesse = qrGroesse(e.qrGroesse);
   return e;
 }
 
@@ -365,6 +372,17 @@ async function route(req, res) {
     speichereDaten();
     sendeZustand();
     return json(res, 200, { ok: true, [k]: e[k] });
+  }
+  // QR corner size, live (and saved): /api/spendenqr/groesse/plus, /minus, /standard or a percentage like /150
+  if ((r = p.match(/^\/api\/(?:spendenqr|qr)\/groesse\/(plus|minus|groesser|kleiner|standard|\d{1,3})$/))) {
+    const e = daten.einstellungen.spendenEcke;
+    const w = r[1], alt = e.qrGroesse;
+    e.qrGroesse = qrGroesse(w === 'standard' ? SPENDEN_ECKE.qrGroesse
+      : w === 'plus' || w === 'groesser' ? alt + QR_GROESSE.schritt
+      : w === 'minus' || w === 'kleiner' ? alt - QR_GROESSE.schritt : Number(w));
+    speichereDaten();
+    sendeZustand();
+    return json(res, 200, { ok: true, qrGroesse: e.qrGroesse });
   }
   // Donation corner: total with progress bar towards the goal, in a corner of the output
   if ((r = p.match(/^\/api\/(spendenecke|donations)\/(an|aus|on|off|toggle)$/))) {

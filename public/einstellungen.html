@@ -172,7 +172,10 @@
             <option value="oben-rechts">Oben rechts (unter der Logo-Ecke)</option>
           </select>
         </label>
-        <p class="hint">Ein- und ausblenden im Editor mit „Spendenstand-Ecke“ und „QR-Code-Ecke“, per Stream Deck oder <code class="url" data-copy>/api/spendenecke/toggle</code> und <code class="url" data-copy>/api/spendenqr/toggle</code>. Skala und Transparent lassen sich auch im Editor und per Stream Deck live umschalten. Die Skala erscheint, sobald oben ein Spendenziel eingetragen ist, der QR-Code, sobald ein Spendenlink da ist. Stehen beide in derselben Ecke, rückt der QR-Code neben den Spendenstand. Hinter Vollbildern blenden sich beide von selbst aus.</p>
+        <label class="f"><span>Größe der QR-Code-Ecke: <b id="eQrGroesseWert">100 %</b> (wirkt sofort in der Ausgabe)</span>
+          <span class="qr-groesse"><input type="range" id="eQrGroesse" min="50" max="250" step="5" aria-label="Größe der QR-Code-Ecke in Prozent"><button class="btn ghost sm" id="btnQrGroesseStandard" type="button">Normal (100 %)</button></span>
+        </label>
+        <p class="hint">Ein- und ausblenden im Editor mit „Spendenstand-Ecke“ und „QR-Code-Ecke“, per Stream Deck oder <code class="url" data-copy>/api/spendenecke/toggle</code> und <code class="url" data-copy>/api/spendenqr/toggle</code>. Skala, Transparent und die Größe des QR-Codes lassen sich auch im Editor und per Stream Deck live ändern. Größer als normal lohnt sich, wenn der Code am Fernseher gescannt wird. Die Skala erscheint, sobald oben ein Spendenziel eingetragen ist, der QR-Code, sobald ein Spendenlink da ist. Stehen beide in derselben Ecke, rückt der QR-Code neben den Spendenstand. Hinter Vollbildern blenden sich beide von selbst aus.</p>
       </div>
     </section>
     <!-- ===== general ===== -->
