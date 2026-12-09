@@ -13,15 +13,15 @@
       vorlage: { oben: 'THOMMYS', script: 'Weihnachtskonzert', unten: 'Benefiz-Gala · Live aus dem Löwenbräukeller München' } },
     spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool'], ['ausrichtung', 'Ausrichtung', 'ausr']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', info: 'Jeder Euro schenkt Kinderträume – Danke!' } },
-    'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+    'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['zeigeLogo', 'Logo Kinderträume e.V. zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Code mit dem Handy scannen' } },
-    'fs-stand':{ gruppe: 'vollbild', label: 'Vollbild Spendenstand', felder: [['kicker', 'Kicker'], ['titel', 'Überschrift'], ['text', 'Zeile unter dem Betrag'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+    'fs-stand':{ gruppe: 'vollbild', label: 'Vollbild Spendenstand', felder: [['kicker', 'Kicker'], ['titel', 'Überschrift'], ['text', 'Zeile unter dem Betrag'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLogo', 'Logo Kinderträume e.V. zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Danke!', titel: 'Bisher gespendet', text: 'für Kinderträume e.V.' } },
-    'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+    'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['zeigeLogo', 'Logo Kinderträume e.V. zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Jeder Euro schenkt Kinderträume' } },
-    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['weiter', 'Pausen-Countdown: Minuten oder Uhrzeit (leer = ohne)', 'zeit'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['weiter', 'Pausen-Countdown: Minuten oder Uhrzeit (leer = ohne)', 'zeit'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['zeigeLogo', 'Logo Kinderträume e.V. zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Kleine Pause', titel: 'Gleich geht’s weiter', text: 'Zeit für Glühwein – und eine Spende für Kinderträume e.V.', weiter: '15', hintergrund: 'lichter' } },
-    'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+    'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['zeigeLogo', 'Logo Kinderträume e.V. zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Von Herzen', titel: 'Danke fürs Zuschauen', text: 'Frohe Weihnachten aus München' } },
   };
 
@@ -437,6 +437,7 @@
       <span class="spark" style="right:300px;bottom:139px;animation-delay:1.6s"></span>
       <span class="fs-rule top"></span><span class="fs-rule bot"></span>
       <div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div>
+      ${f.zeigeLogo ? `<div class="fs-partner rise" style="--d:1.2s"><div class="fs-partner-label">zugunsten von</div><div class="fs-partner-kachel"><img src="img/kindertraeume.png" alt="Kinderträume e.V."></div></div>` : ''}
       <div class="fs-body">${body}</div>
       ${e.fusszeile ? `<div class="fs-foot rise" style="--d:1.2s">${esc(e.fusszeile)}</div>` : ''}`;
     return el;

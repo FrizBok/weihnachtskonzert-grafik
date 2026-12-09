@@ -32,3 +32,7 @@ test('pause: new Pausentafel starts with 15 minutes on golden lights', () => {
   assert.strictEqual(f.hintergrund, 'lichter');
   assert.ok(WK.HINTERGRUENDE.lichter);
 });
+
+test('logo: every fullscreen board can show the Kinderträume logo, on by default', () => {
+  for (const typ of Object.keys(WK.TYPEN).filter((t) => /^fs-/.test(t))) assert.strictEqual(WK.standardFelder(typ).zeigeLogo, true, typ);
+});
