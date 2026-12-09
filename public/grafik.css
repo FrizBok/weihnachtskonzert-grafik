@@ -65,18 +65,39 @@
 .lt.out{opacity:1;animation:out .6s var(--ease-out) forwards}
 @keyframes out{to{opacity:0;transform:translateX(-40px)}}
 
-/* centered variant: Opener */
-.lt.event{left:50%;transform:translateX(-50%);bottom:90px}
-.lt.event.out{animation:outC .6s var(--ease-out) forwards}
-@keyframes outC{to{opacity:0;transform:translateX(-50%) translateY(20px)}}
-.lt.event .bar{display:none}
-.lt.event .panel{padding:22px 120px 26px;text-align:center;
+/* ----- alignment (settings „Bauchbinden“, per graphic in the editor): links is the base above ----- */
+/* right-aligned: mirror image, gold bar on the right edge, wipe from the right */
+.lt--rechts{left:auto;right:150px;flex-direction:row-reverse}
+.lt--rechts .panel{padding:26px 46px 28px 70px;text-align:right;
+  background:linear-gradient(270deg,rgba(10,20,48,.94) 0%,rgba(19,35,77,.9) 70%,rgba(19,35,77,0) 100%);
+  clip-path:inset(0 0 0 100%)}
+.lt--rechts .panel::after{background:radial-gradient(ellipse 60% 120% at 100% 50%,rgba(226,187,102,.16),rgba(226,187,102,0) 70%)}
+.lt--rechts .line{transform-origin:right;background:linear-gradient(270deg,var(--gold-700),var(--gold-200) 25%,var(--gold-400) 60%,rgba(201,151,63,0))}
+.lt--rechts.on .panel{animation-name:wipeR}
+@keyframes wipeR{to{clip-path:inset(-60px 0 -60px -60px)}}
+.lt--rechts.out{animation-name:outR}
+@keyframes outR{to{opacity:0;transform:translateX(40px)}}
+
+/* centered: no bar, panel opens from the middle */
+.lt--mitte{left:50%;transform:translateX(-50%)}
+.lt--mitte .bar{display:none}
+.lt--mitte .panel{padding:26px 100px 28px;text-align:center;
   background:radial-gradient(ellipse 50% 100% at 50% 50%,rgba(19,35,77,.95) 0%,rgba(10,20,48,.9) 55%,rgba(10,20,48,0) 100%);
   clip-path:inset(0 50% 0 50%)}
-.lt.event.on .panel{animation-name:wipeC}
+.lt--mitte .panel::after{display:none}
+.lt--mitte .line{background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0));transform-origin:center}
+.lt--mitte.on .panel{animation-name:wipeC}
 @keyframes wipeC{to{clip-path:inset(-60px -60px -60px -60px)}}
+.lt--mitte.out{animation-name:outC}
+@keyframes outC{to{opacity:0;transform:translateX(-50%) translateY(20px)}}
+
+/* Opener: own look (centered text, round glow, no bar) in every alignment; centered by default */
+.lt.event{bottom:90px}
+.lt.event .bar{display:none}
+.lt.event .panel{padding:22px 120px 26px;text-align:center;
+  background:radial-gradient(ellipse 50% 100% at 50% 50%,rgba(19,35,77,.95) 0%,rgba(10,20,48,.9) 55%,rgba(10,20,48,0) 100%)}
 .lt.event .panel::after{display:none}
-.lt.event .line{background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0));transform-origin:center}
+.lt.event .line{background:linear-gradient(90deg,rgba(201,151,63,0),var(--gold-200) 50%,rgba(201,151,63,0))}
 .ev-top{font-family:var(--font-display);font-weight:700;font-size:58px;letter-spacing:10px;line-height:1;white-space:nowrap}
 .ev-script{font-family:var(--font-script);font-size:84px;line-height:.9;color:var(--ivory);margin-top:-6px;white-space:nowrap;
   text-shadow:0 2px 10px rgba(0,0,0,.6),0 0 22px rgba(240,208,132,.35)}
@@ -84,6 +105,8 @@
 
 /* donation variant */
 .lt.donate .panel{display:flex;align-items:center;gap:38px;padding-right:90px}
+.lt--rechts.donate .panel{flex-direction:row-reverse;padding-right:46px;padding-left:90px}
+.lt--mitte.donate .panel{padding-left:100px;padding-right:100px}
 .qr{background:var(--qr-bg,var(--ivory));padding:10px;border-radius:6px;box-shadow:0 0 0 2px var(--gold-400),0 0 24px rgba(240,208,132,.35)}
 .qr canvas{display:block;width:150px;height:150px;image-rendering:pixelated}
 

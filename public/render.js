@@ -5,13 +5,13 @@
 
   // Graphic types: group, label, form fields [key, label, kind] and the text a new graphic starts with.
   const TYPEN = {
-    person:   { gruppe: 'bauchbinde', label: 'Person',        felder: [['name', 'Name'], ['rolle', 'Rolle (max. 5 Wörter)']],
+    person:   { gruppe: 'bauchbinde', label: 'Person',        felder: [['name', 'Name'], ['rolle', 'Rolle (max. 5 Wörter)'], ['ausrichtung', 'Ausrichtung', 'ausr']],
       vorlage: { name: 'Vorname Nachname', rolle: 'Gesang' } },
-    titel:    { gruppe: 'bauchbinde', label: 'Titel / Lied',  felder: [['kicker', 'Kicker (Schreibschrift)'], ['titel', 'Titel'], ['info', 'Info-Zeile']],
+    titel:    { gruppe: 'bauchbinde', label: 'Titel / Lied',  felder: [['kicker', 'Kicker (Schreibschrift)'], ['titel', 'Titel'], ['info', 'Info-Zeile'], ['ausrichtung', 'Ausrichtung', 'ausr']],
       vorlage: { kicker: 'Jetzt live', titel: 'Liedtitel', info: 'Interpret' } },
-    opener:   { gruppe: 'bauchbinde', label: 'Opener',        felder: [['oben', 'Wortmarke oben'], ['script', 'Schreibschrift'], ['unten', 'Unterzeile']],
+    opener:   { gruppe: 'bauchbinde', label: 'Opener',        felder: [['oben', 'Wortmarke oben'], ['script', 'Schreibschrift'], ['unten', 'Unterzeile'], ['ausrichtung', 'Ausrichtung', 'ausr']],
       vorlage: { oben: 'THOMMYS', script: 'Weihnachtskonzert', unten: 'Benefiz-Gala · Live aus dem Löwenbräukeller München' } },
-    spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool']],
+    spende:   { gruppe: 'bauchbinde', label: 'Spendenbinde',  felder: [['kicker', 'Kicker'], ['titel', 'Empfänger / Titel'], ['info', 'Dankessatz (wenn kein Stand)'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand statt Dankessatz', 'bool'], ['ausrichtung', 'Ausrichtung', 'ausr']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', info: 'Jeder Euro schenkt Kinderträume – Danke!' } },
     'fs-qr':   { gruppe: 'vollbild', label: 'Vollbild QR-Code',     felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Hinweis'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Code mit dem Handy scannen' } },
@@ -24,6 +24,15 @@
     'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Von Herzen', titel: 'Danke fürs Zuschauen', text: 'Frohe Weihnachten aus München' } },
   };
+
+  // ----- lower third alignment: per graphic, else the default from the settings; the Opener is centered by default -----
+  const AUSRICHTUNGEN = { links: 'Linksbündig', mitte: 'Mittig', rechts: 'Rechtsbündig' };
+  const standardAusrichtung = (typ, e) => typ === 'opener' ? 'mitte'
+    : (AUSRICHTUNGEN[e && e.bauchbinden && e.bauchbinden.ausrichtung] ? e.bauchbinden.ausrichtung : 'links');
+  function ausrichtung(g, e) {
+    const a = g && g.felder && g.felder.ausrichtung;
+    return AUSRICHTUNGEN[a] ? a : standardAusrichtung(g && g.typ, e);
+  }
 
   /** Fields of a new graphic: checkboxes on, background night blue, text from the type's template. */
   function standardFelder(typ) {
@@ -285,14 +294,16 @@
     return { blob, name: `spenden-qr-${cv.width}px.png`, px: cv.width };
   }
 
-  const deco = () => `<span class="line top"></span><span class="line bot"></span>
-    <span class="spark" style="right:34px;top:-11px"></span>
-    <span class="spark" style="right:120px;bottom:-11px;animation-delay:1.4s"></span>
+  // stars sit on the border lines at the open end of the panel (left end when right-aligned)
+  const deco = (seite) => `<span class="line top"></span><span class="line bot"></span>
+    <span class="spark" style="${seite}:34px;top:-11px"></span>
+    <span class="spark" style="${seite}:120px;bottom:-11px;animation-delay:1.4s"></span>
     <div class="dots">${Array.from({ length: 9 }, (_, i) => `<i style="left:${15 + i * 9}%;bottom:${10 + (i * 37) % 60}%;animation-delay:${(i * 0.7) % 6}s"></i>`).join('')}</div>`;
 
   function bauchbinde(g, e) {
     const f = g.felder || {}, el = document.createElement('div');
-    el.className = 'lt ' + ({ opener: 'event', spende: 'donate' }[g.typ] || '');
+    const a = ausrichtung(g, e);
+    el.className = `lt lt--${a} ` + ({ opener: 'event', spende: 'donate' }[g.typ] || '');
     let inner = '';
     if (g.typ === 'person') inner = `<div class="txt"><div class="name goldtext">${esc(f.name)}</div><div class="role">${esc(f.rolle)}</div></div>`;
     if (g.typ === 'titel') inner = `<div class="txt"><div class="kicker">${esc(f.kicker)}</div><div class="title goldtext">${esc(f.titel)}</div><div class="sub">${esc(f.info)}</div></div>`;
@@ -303,7 +314,7 @@
         `<div class="txt"><div class="kicker">${esc(f.kicker)}</div><div class="title goldtext">${esc(f.titel)}</div>` +
         (f.zeigeStand ? `<div class="amount goldtext">Bisher gespendet: <span data-betrag>${euro(stand(e).gesamt)}</span></div>` : `<div class="sub">${esc(f.info)}</div>`) + '</div>';
     }
-    el.innerHTML = `<div class="bar"></div><div class="panel">${deco()}${inner}</div>`;
+    el.innerHTML = `<div class="bar"></div><div class="panel">${deco(a === 'rechts' ? 'left' : 'right')}${inner}</div>`;
     return el;
   }
 
@@ -537,5 +548,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, AUSRICHTUNGEN, ausrichtung, standardAusrichtung, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);

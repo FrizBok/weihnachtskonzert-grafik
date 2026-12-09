@@ -5,7 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { standardDaten, FUSSZEILE, SPENDEN_ECKE, QR_STIL } = require('./lib/standard');
+const { standardDaten, FUSSZEILE, SPENDEN_ECKE, QR_STIL, BAUCHBINDEN } = require('./lib/standard');
 const spenden = require('./lib/spenden');
 const companion = require('./lib/companion');
 const countdown = require('./lib/countdown');
@@ -49,6 +49,7 @@ function normalisiere(d) {
   // the first version stored "oben-links" as default without a "transparent" field: move it to the new default corner
   if (alt && !('transparent' in alt) && alt.position === 'oben-links') alt.position = SPENDEN_ECKE.position;
   d.einstellungen.spendenEcke = pruefeEcke({ ...SPENDEN_ECKE, ...(alt || {}) });
+  d.einstellungen.bauchbinden = pruefeBauchbinden({ ...BAUCHBINDEN, ...(d.einstellungen.bauchbinden || {}) });
   d.einstellungen.qrStil = pruefeQrStil({ ...QR_STIL, ...(d.einstellungen.qrStil || {}) });
   d.einstellungen.countdown = countdown.normalisiere(d.einstellungen.countdown);
   d.einstellungen.liveAnsicht = liveansicht.normalisiere(d.einstellungen.liveAnsicht, d.grafiken);
@@ -72,6 +73,13 @@ function pruefeQrStil(s) {
   if (typeof s.logo !== 'string' || (s.logo && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.logo) || s.logo.length > 400000))) s.logo = '';
   for (const k of Object.keys(s)) if (!(k in QR_STIL)) delete s[k];
   return s;
+}
+// Lower thirds: default alignment for all of them (each graphic can override it in the editor)
+const AUSRICHTUNGEN = ['links', 'mitte', 'rechts'];
+function pruefeBauchbinden(b) {
+  if (!AUSRICHTUNGEN.includes(b.ausrichtung)) b.ausrichtung = BAUCHBINDEN.ausrichtung;
+  for (const k of Object.keys(b)) if (!(k in BAUCHBINDEN)) delete b[k];
+  return b;
 }
 function pruefeEcke(e) {
   if (!ECKEN.includes(e.position)) e.position = SPENDEN_ECKE.position;
@@ -244,6 +252,7 @@ async function route(req, res) {
     neu.einstellungen.countdown = daten.einstellungen.countdown;
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
     neu.einstellungen.qrStil = daten.einstellungen.qrStil;
+    neu.einstellungen.bauchbinden = daten.einstellungen.bauchbinden;
     // The live view's columns are owned by /api/liveansicht (saved on every drag).
     neu.einstellungen.liveAnsicht = daten.einstellungen.liveAnsicht;
     normalisiere(neu);
@@ -275,6 +284,7 @@ async function route(req, res) {
     if (typeof b.fusszeile === 'string') e.fusszeile = b.fusszeile;
     if (b.spendenEcke && typeof b.spendenEcke === 'object') e.spendenEcke = { ...e.spendenEcke, ...b.spendenEcke };
     if (b.qrStil && typeof b.qrStil === 'object') e.qrStil = { ...e.qrStil, ...b.qrStil };
+    if (b.bauchbinden && typeof b.bauchbinden === 'object') e.bauchbinden = { ...e.bauchbinden, ...b.bauchbinden };
     normalisiere(daten);
     speichereDaten();
     if (JSON.stringify(e.spenden.quelle) !== quelleAlt) planeAbfrage();
