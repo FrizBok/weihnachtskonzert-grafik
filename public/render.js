@@ -439,7 +439,7 @@
       <span class="spark" style="left:300px;top:203px"></span>
       <span class="spark" style="right:300px;bottom:139px;animation-delay:1.6s"></span>
       <span class="fs-rule top"></span><span class="fs-rule bot"></span>
-      <div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div>
+      <div class="fs-kopf"><div class="fs-mark rise" style="--d:.3s"><div class="b1 goldtext">THOMMYS</div><div class="b2">Weihnachtskonzert</div></div></div>
       ${f.zeigeLogo ? `<div class="fs-partner-box"><span class="fs-partner-linie"></span><div class="fs-partner rise" style="--d:.45s"><div class="fs-partner-label">zugunsten von</div><img src="img/kindertraeume.png" alt="Kinderträume e.V."></div></div>` : ''}
       <div class="fs-body">${body}</div>
       ${e.fusszeile ? `<div class="fs-foot rise" style="--d:1.2s">${esc(e.fusszeile)}</div>` : ''}`;

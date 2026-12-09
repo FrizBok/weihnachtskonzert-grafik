@@ -248,7 +248,9 @@
 .fs-rule.top{top:214px}.fs-rule.bot{bottom:150px}
 .fs.on .fs-rule{animation:lineIn 1.2s .3s var(--ease-wipe) forwards}
 
-.fs-mark{position:absolute;top:78px;left:0;right:0;text-align:center}
+/* .fs-kopf places the mark (its .rise animation owns the mark's own transform) */
+.fs-kopf{position:absolute;top:78px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.fs-mark{text-align:center}
 .fs-mark .b1{font-family:var(--font-display);font-weight:700;font-size:34px;letter-spacing:9px;line-height:1}
 .fs-mark .b2{font-family:var(--font-script);font-size:48px;color:var(--ivory);line-height:.9;margin-top:-2px;text-shadow:0 2px 8px rgba(0,0,0,.6),0 0 18px rgba(240,208,132,.3)}
 .fs-foot{position:absolute;bottom:92px;left:0;right:0;text-align:center;font-family:var(--font-sans);font-weight:500;font-size:20px;letter-spacing:7px;text-transform:uppercase;color:var(--gold-400)}
@@ -331,11 +333,12 @@
 .cd-null .cd-los,.cd-ohne .cd-los{display:block}
 
 /* recipient logo (Kinderträume e.V., gold) next to the THOMMYS mark, divided by a thin gold line.
-   Switched live: the mark slides between centre and its place left of the line, the logo fades. */
-.fs-mark{left:50%;right:auto;translate:-50% 0;transition:translate .9s var(--ease-wipe)}
-.fs--partner .fs-mark{translate:calc(-100% - 48px) 0}
-.fs-partner-box{position:absolute;inset:0;pointer-events:none;opacity:0;translate:24px 0;transition:opacity .6s ease,translate .9s var(--ease-wipe)}
-.fs--partner .fs-partner-box{opacity:1;translate:0 0;transition:opacity .7s .3s ease,translate .9s var(--ease-wipe)}
+   Switched live: the mark slides between centre and its place left of the line, the logo fades
+   (transform, not the newer `translate` property: older Chromium in OBS does not know it) */
+.fs-kopf{transition:transform .9s var(--ease-wipe)}
+.fs--partner .fs-kopf{transform:translateX(calc(-100% - 48px))}
+.fs-partner-box{position:absolute;inset:0;pointer-events:none;opacity:0;transform:translateX(24px);transition:opacity .6s ease,transform .9s var(--ease-wipe)}
+.fs--partner .fs-partner-box{opacity:1;transform:none;transition:opacity .7s .3s ease,transform .9s var(--ease-wipe)}
 .fs-partner-linie{position:absolute;top:60px;left:50%;width:1px;height:104px;background:linear-gradient(transparent,var(--gold-400),transparent);opacity:0}
 .fs.on .fs-partner-linie{animation:fsIn .8s .4s ease forwards}
 .static .fs-partner-linie,.fs.static .fs-partner-linie{opacity:1}
