@@ -146,9 +146,14 @@
    * hell: transparent background, code in the background colour (inverted code for the
    * transparent QR corner).
    */
+  /** The style as the output uses it: one with too little contrast falls back to the default colours. */
+  function sichererStil(stilRoh) {
+    const st = qrStil({ qrStil: stilRoh });
+    return qrLesbarkeit(st).stufe === 'schlecht' ? Object.assign({}, st, { farbe: QR_STIL.farbe, farbe2: '', eckenFarbe: '', hintergrund: QR_STIL.hintergrund }) : st;
+  }
+
   function drawQR(cv, text, modul, hell, stilRoh, ohneSchutz) {
-    let st = qrStil({ qrStil: stilRoh });
-    if (!ohneSchutz && qrLesbarkeit(st).stufe === 'schlecht') st = Object.assign({}, st, { farbe: QR_STIL.farbe, farbe2: '', eckenFarbe: '', hintergrund: QR_STIL.hintergrund });
+    let st = ohneSchutz ? qrStil({ qrStil: stilRoh }) : sichererStil(stilRoh);
     const q = global.qrcode(0, 'Q'); q.addData(text); q.make();
     const n = q.getModuleCount(), s = modul || 8, w = n * s;
     cv.width = cv.height = w;
@@ -191,6 +196,93 @@
         c.drawImage(bild, (w - bw) / 2, (w - bh) / 2, bw, bh);
       }
     }
+  }
+
+  /**
+   * A stand-in for a canvas 2D context that records what drawQR draws as SVG, so the download
+   * is the very same code as on screen, only as vectors. Knows exactly the calls drawQR uses.
+   */
+  function svgKontext() {
+    const z = (v) => String(Math.round(v * 1000) / 1000);
+    const xml = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const teile = [], defs = [];
+    let d = '', px = null, py = null, sx = 0, sy = 0, nr = 0;
+    const farbe = (f) => (f && f.id ? `url(#${f.id})` : xml(f));
+    const ctx = {
+      fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineJoin: 'miter',
+      beginPath() { d = ''; px = py = null; },
+      moveTo(x, y) { d += `M${z(x)} ${z(y)}`; px = sx = x; py = sy = y; },
+      lineTo(x, y) { if (px === null) return ctx.moveTo(x, y); d += `L${z(x)} ${z(y)}`; px = x; py = y; },
+      closePath() { d += 'Z'; px = sx; py = sy; },
+      rect(x, y, w, h) { ctx.moveTo(x, y); d += `h${z(w)}v${z(h)}h${z(-w)}Z`; },
+      arc(cx, cy, r, a0, a1) { // clockwise, as drawQR uses it
+        const pt = (a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        ctx.lineTo(...pt(a0));
+        const bogen = (a, gross) => { const [x, y] = pt(a); d += `A${z(r)} ${z(r)} 0 ${gross ? 1 : 0} 1 ${z(x)} ${z(y)}`; px = x; py = y; };
+        if (a1 - a0 >= Math.PI * 2 - 1e-9) { bogen(a0 + Math.PI, false); bogen(a0, false); } // full circle: two halves
+        else bogen(a1, a1 - a0 > Math.PI);
+      },
+      arcTo(x1, y1, x2, y2, r) {
+        if (px === null) ctx.moveTo(x1, y1);
+        const ax = px - x1, ay = py - y1, bx = x2 - x1, by = y2 - y1, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        const kreuz = ax * by - ay * bx;
+        if (!r || !la || !lb || Math.abs(kreuz) < 1e-9) return ctx.lineTo(x1, y1);
+        const winkel = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb))));
+        const t = r / Math.tan(winkel / 2);
+        ctx.lineTo(x1 + (ax / la) * t, y1 + (ay / la) * t);
+        const ex = x1 + (bx / lb) * t, ey = y1 + (by / lb) * t;
+        d += `A${z(r)} ${z(r)} 0 0 ${kreuz < 0 ? 1 : 0} ${z(ex)} ${z(ey)}`; px = ex; py = ey;
+      },
+      fill() { if (d) teile.push(`<path d="${d}" fill="${farbe(ctx.fillStyle)}"/>`); },
+      stroke() { if (d) teile.push(`<path d="${d}" fill="none" stroke="${farbe(ctx.strokeStyle)}" stroke-width="${z(ctx.lineWidth)}" stroke-linejoin="${xml(ctx.lineJoin)}"/>`); },
+      fillRect(x, y, w, h) { teile.push(`<rect x="${z(x)}" y="${z(y)}" width="${z(w)}" height="${z(h)}" fill="${farbe(ctx.fillStyle)}"/>`); },
+      clearRect() {},
+      createLinearGradient(x1, y1, x2, y2) {
+        const g = { id: 'verlauf' + ++nr, stops: [], addColorStop(o, f) { g.stops.push(`<stop offset="${z(o)}" stop-color="${xml(f)}"/>`); } };
+        defs.push(() => `<linearGradient id="${g.id}" gradientUnits="userSpaceOnUse" x1="${z(x1)}" y1="${z(y1)}" x2="${z(x2)}" y2="${z(y2)}">${g.stops.join('')}</linearGradient>`);
+        return g;
+      },
+      drawImage(bild, x, y, w, h) { teile.push(`<image href="${xml(bild.src)}" x="${z(x)}" y="${z(y)}" width="${z(w)}" height="${z(h)}" preserveAspectRatio="none"/>`); },
+      /** The finished SVG: drawing moved in by rand, on a tile of the background colour. */
+      svg(innen, rand, hintergrund) {
+        const g = innen + 2 * rand;
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${z(g)}" height="${z(g)}" viewBox="0 0 ${z(g)} ${z(g)}">` +
+          (defs.length ? `<defs>${defs.map((f) => f()).join('')}</defs>` : '') +
+          `<rect width="${z(g)}" height="${z(g)}" fill="${xml(hintergrund)}"/><g transform="translate(${z(rand)} ${z(rand)})">${teile.join('')}</g></svg>\n`;
+      },
+    };
+    return ctx;
+  }
+
+  /**
+   * The donation QR code as a file for print or the web: art "svg" (vectors, any size) or "png"
+   * (about px pixels wide). Same style as on screen, with the quiet zone of 4 modules around it
+   * that scanners need. Resolves to { blob, name, px }.
+   */
+  async function qrDatei(text, stilRoh, art, px) {
+    const st = sichererStil(stilRoh);
+    if (st.mitte === 'logo' && st.logo) {
+      const b = logoBild(st.logo, () => {});
+      if (!b.complete) await new Promise((ok) => { b.warte.push(ok); b.addEventListener('error', ok, { once: true }); });
+    }
+    const q = global.qrcode(0, 'Q'); q.addData(text); q.make();
+    const n = q.getModuleCount(), rand = 4, module = n + 2 * rand;
+    if (art === 'svg') {
+      const ctx = svgKontext();
+      drawQR({ getContext: () => ctx }, text, 10, false, stilRoh);
+      const blob = new Blob([ctx.svg(n * 10, rand * 10, st.hintergrund)], { type: 'image/svg+xml' });
+      return { blob, name: 'spenden-qr.svg', px: module * 10 };
+    }
+    const s = Math.max(1, Math.round((px || 4000) / module));
+    const innen = document.createElement('canvas');
+    drawQR(innen, text, s, false, stilRoh);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = module * s;
+    const c = cv.getContext('2d');
+    c.fillStyle = st.hintergrund; c.fillRect(0, 0, cv.width, cv.height);
+    c.drawImage(innen, rand * s, rand * s);
+    const blob = await new Promise((ok, fehler) => cv.toBlob((b) => (b ? ok(b) : fehler(new Error('PNG zu groß für den Browser'))), 'image/png'));
+    return { blob, name: `spenden-qr-${cv.width}px.png`, px: cv.width };
   }
 
   const deco = () => `<span class="line top"></span><span class="line bot"></span>
@@ -445,5 +537,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
 })(window);

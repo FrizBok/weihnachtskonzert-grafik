@@ -58,6 +58,12 @@
         <div class="qr-vorschau">
           <canvas id="qrGross" aria-label="Vorschau des QR-Codes"></canvas>
           <div class="src-status" id="qrLesbar"></div>
+          <div class="qr-download">
+            <button type="button" class="btn sm" id="btnQrSvg" title="Vektorgrafik, beliebig groß ohne Qualitätsverlust (Druck, Plakat, Programmheft)">SVG herunterladen</button>
+            <button type="button" class="btn sm" id="btnQrPng">PNG herunterladen</button>
+            <select id="qrPngGroesse" aria-label="Größe des PNG"><option value="1000">1000 px</option><option value="2000">2000 px</option><option value="4000" selected>4000 px</option><option value="8000">8000 px</option></select>
+          </div>
+          <p class="hint" id="qrDownloadHinweis"></p>
           <p class="hint">Vorschau mit dem eingetragenen Spendenlink. Gilt für alle QR-Codes: Vollbild, Spendenbinde und QR-Code-Ecke. Vor der Sendung mit dem Handy am Sendebild testen.</p>
         </div>
       </div>

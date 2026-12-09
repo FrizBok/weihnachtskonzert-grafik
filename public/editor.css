@@ -351,3 +351,6 @@ input.spalte-titel-in{flex:1;min-width:0;padding:4px 8px;font-size:13px}
 .qr-vorschau canvas{width:300px;height:300px;border-radius:6px;padding:14px;background:var(--qr-bg,#fff8e6);box-sizing:content-box}
 .src-status.warn{color:#ffd58a;border-color:#8a6a2a}
 .qr-farbe select{width:auto}
+.qr-download{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.qr-download select{width:auto}
+#qrDownloadHinweis{text-align:center;margin:0}
