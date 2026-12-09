@@ -19,8 +19,8 @@
       vorlage: { kicker: 'Danke!', titel: 'Bisher gespendet', text: 'für Kinderträume e.V.' } },
     'fs-kombi':{ gruppe: 'vollbild', label: 'Vollbild QR + Stand',   felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeZiel', 'Fortschritt zum Ziel zeigen', 'bool'], ['zeigeLink', 'Link als Text zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Jetzt spenden für', titel: 'Kinderträume e.V.', text: 'Jeder Euro schenkt Kinderträume' } },
-    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
-      vorlage: { kicker: 'Kleine Pause', titel: 'Gleich geht’s weiter', text: 'Gleich spielen wir weiter' } },
+    'fs-pause':{ gruppe: 'vollbild', label: 'Pausentafel',           felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['weiter', 'Pausen-Countdown: Minuten oder Uhrzeit (leer = ohne)', 'zeit'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
+      vorlage: { kicker: 'Kleine Pause', titel: 'Gleich geht’s weiter', text: 'Zeit für Glühwein – und eine Spende für Kinderträume e.V.', weiter: '15', hintergrund: 'lichter' } },
     'fs-ende': { gruppe: 'vollbild', label: 'Endtafel',              felder: [['kicker', 'Kicker'], ['titel', 'Titel'], ['text', 'Zeile'], ['zeigeQR', 'QR-Code zeigen', 'bool'], ['zeigeStand', 'Spendenstand zeigen', 'bool'], ['hintergrund', 'Hintergrund', 'bg']],
       vorlage: { kicker: 'Von Herzen', titel: 'Danke fürs Zuschauen', text: 'Frohe Weihnachten aus München' } },
   };
@@ -332,10 +332,48 @@
       <div class="fs-goal-row"><span><b data-prozent>${Math.floor(s.prozent)} %</b> erreicht</span><span>Ziel ${euro(s.ziel)}</span></div></div>`);
   }
 
+  const HINTERGRUENDE = { nacht: 'Nachtblau', lichter: 'Goldene Lichter', plakat: 'Plakat (unscharf)' };
+
+  // ----- pause countdown: "15" = minutes from the moment the board goes on air, "21:15" = time of day -----
+  function pauseLesen(text) {
+    const t = String(text ?? '').trim().toLowerCase().replace(/\s*uhr$/, '');
+    if (!t) return null;
+    let m = t.match(/^(\d{1,2})[:.](\d{2})$/) || (/uhr/.test(String(text).toLowerCase()) && t.match(/^(\d{1,2})()$/));
+    if (m) {
+      const h = Number(m[1]), min = Number(m[2] || 0);
+      return h < 24 && min < 60 ? { h, min, text: `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` } : null;
+    }
+    m = t.match(/^\d+(?:[.,]\d+)?$/);
+    const min = m ? Number(t.replace(',', '.')) : NaN;
+    return min > 0 && min <= 600 ? { minuten: min } : null;
+  }
+  /** Target time (ms): minutes count from `seit` (when the board went on air), a time of day is today's. */
+  function pauseZiel(pz, seit) {
+    if (pz.minuten) return seit + Math.round(pz.minuten * 60000);
+    const d = new Date(seit);
+    d.setHours(pz.h, pz.min, 0, 0);
+    return d.getTime();
+  }
+  /** Ticks the pause countdown of a board on air; jetzt and seit on the server's clock. */
+  function pauseStellen(el, seit, jetzt) {
+    const box = el && el.querySelector('[data-pause]');
+    if (!box) return;
+    const pz = pauseLesen(box.dataset.pause);
+    if (!pz || !seit) return;
+    const ziel = pauseZiel(pz, seit), rest = ziel - jetzt;
+    const text = countdownText(rest);
+    const z = box.querySelector('[data-pz-zeit]');
+    if (z.dataset.text !== text) { z.innerHTML = ziffern(text); z.dataset.text = text; }
+    box.classList.toggle('pz-null', rest <= 0);
+    const sub = `um ${new Date(ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+    const s = box.querySelector('[data-pz-sub]');
+    if (s.textContent !== sub) s.textContent = sub;
+  }
+
   function vollbild(g, e) {
     const f = g.felder || {}, el = document.createElement('div');
     el.className = 'fs fs--' + g.typ;
-    const bg = f.hintergrund === 'plakat' ? 'plakat' : 'nacht';
+    const bg = HINTERGRUENDE[f.hintergrund] ? f.hintergrund : 'nacht';
     let body = '';
     const s = stand(e);
 
@@ -370,8 +408,19 @@
     }
     if (g.typ === 'fs-pause' || g.typ === 'fs-ende') {
       const qr = f.zeigeQR && e.spenden.link;
-      const extras = (qr || f.zeigeStand) ? `<div class="fs-extras">
+      // pause countdown (Pausentafel only): sits between QR code and total, or alone in the row
+      const pz = g.typ === 'fs-pause' && pauseLesen(f.weiter);
+      // preview before it is on air: full length, or the time left until the given time of day
+      const vorab = pz && (pz.minuten ? pz.minuten * 60000 : pauseZiel(pz, Date.now()) - Date.now());
+      const uhr = pz ? r(1.05, `<div class="fs-col pz${vorab <= 0 ? ' pz-null' : ''}" data-pause="${esc(f.weiter)}">
+          <div class="pz-label">Weiter in</div>
+          <div class="pz-zeit goldtext" data-pz-zeit>${ziffern(countdownText(vorab))}</div>
+          <div class="pz-los">Weiter geht’s!</div>
+          <div class="pz-sub" data-pz-sub>${pz.minuten ? `${String(pz.minuten).replace('.', ',')} Minuten Pause` : `um ${pz.text} Uhr`}</div>
+        </div>`) : '';
+      const extras = (qr || f.zeigeStand || uhr) ? `<div class="fs-extras${uhr ? ' mit-uhr' : ''}">
           ${qr ? r(1.0, `<div class="fs-qr s"><canvas data-qr></canvas></div>`) : ''}
+          ${uhr}
           ${f.zeigeStand ? `<div class="fs-col">${r(1.1, `<div class="fs-text flat">Bisher gespendet</div>`)}${r(1.2, `<div class="fs-amount s goldtext" data-betrag>${euro(s.gesamt)}</div>`)}${qr && e.spenden.link ? r(1.3, `<div class="fs-text hint">${linkText(e)}</div>`) : ''}</div>` : ''}
         </div>` : '';
       body = `<div class="fs-col">
@@ -382,7 +431,7 @@
         </div>`;
     }
 
-    el.innerHTML = `<div class="fs-bg ${bg}"></div>${bg === 'plakat' ? '<div class="fs-veil"></div>' : ''}
+    el.innerHTML = `<div class="fs-bg ${bg === 'lichter' ? 'nacht' : bg}"></div>${bg === 'plakat' ? '<div class="fs-veil"></div>' : ''}${bg === 'lichter' ? bokeh() : ''}
       <div class="dots">${Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + i * 10.5}%;bottom:${6 + (i * 29) % 40}%;animation-delay:${(i * 1.1) % 9}s"></i>`).join('')}</div>
       <span class="spark" style="left:300px;top:203px"></span>
       <span class="spark" style="right:300px;bottom:139px;animation-delay:1.6s"></span>
@@ -514,7 +563,7 @@
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const licht = (gr, a, t, art) => {
       const d = -rnd() * t;
-      out += `<i class="${art}" style="--s:${gr.toFixed(0)}px;--a:${a.toFixed(2)};--t:${t.toFixed(0)}s;--dx:${((rnd() - .5) * 260).toFixed(0)}px;left:${(rnd() * 100).toFixed(1)}%;animation-delay:${d.toFixed(1)}s,${(-rnd() * 4).toFixed(1)}s"></i>`;
+      out += `<i class="${art}" style="--s:${gr.toFixed(0)}px;--a:${a.toFixed(2)};--t:${t.toFixed(0)}s;--dx:${((rnd() - .5) * 260).toFixed(0)}px;left:${(rnd() * 100).toFixed(1)}%;--v1:${d.toFixed(1)}s;--v2:${(-rnd() * 4).toFixed(1)}s"></i>`;
     };
     for (let i = 0; i < 26; i++) licht(90 + rnd() * 220, .06 + rnd() * .14, 70 + rnd() * 50, 'gross');
     for (let i = 0; i < 26; i++) licht(16 + rnd() * 34, .25 + rnd() * .35, 40 + rnd() * 30, 'mittel');
@@ -553,5 +602,5 @@
     if (s.textContent !== sub) s.textContent = sub;
   }
 
-  global.WK = { TYPEN, standardFelder, AUSRICHTUNGEN, ausrichtung, standardAusrichtung, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText };
+  global.WK = { TYPEN, standardFelder, AUSRICHTUNGEN, ausrichtung, standardAusrichtung, build, fertigstellen, aktualisiereStand, markiereWerte, euro, stand, esc, drawQR, qrDatei, qrStil, qrLesbarkeit, QR_STIL, spendenEcke, eckeSignatur, eckeOptionen, ecke, spendenQr, qrOptionen, qrSignatur, countdownTafel, countdownStellen, countdownText, HINTERGRUENDE, pauseLesen, pauseZiel, pauseStellen };
 })(window);

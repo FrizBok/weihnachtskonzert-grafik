@@ -70,6 +70,7 @@ function zeige(g, e, animiert) {
   stage.insertBefore(el, bug);
   WK.fertigstellen(el, e, animiert ? 1300 : 0);
   WK.markiereWerte(el, e);
+  WK.pauseStellen(el, aktuell && aktuell.seit, Date.now() + uhrVersatz);
   if (animiert) setTimeout(() => el.classList.add('on'), 40);
   else el.classList.add('on');
   return el;
@@ -215,7 +216,10 @@ function zeigeCountdown(live) {
   }
   if (cdEl) WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz);
 }
-setInterval(() => { if (cdEl) WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz); }, 200);
+setInterval(() => {
+  if (cdEl) WK.countdownStellen(cdEl, einst, Date.now() + uhrVersatz);
+  if (aktuell && aktuell.el) WK.pauseStellen(aktuell.el, aktuell.seit, Date.now() + uhrVersatz);
+}, 200);
 
 const offline = document.getElementById('offline');
 function verbinden() {

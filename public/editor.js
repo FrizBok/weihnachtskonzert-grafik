@@ -79,6 +79,13 @@ function waehle(id) { auswahl = id; formFuer = null; renderAlles(); }
 // ---------- form ----------
 // the form is rebuilt when the graphic or the default alignment (shown as „Standard (…)“) changes
 const formSig = (g) => JSON.stringify(g) + auswahl + WK.standardAusrichtung(g.typ, entwurf.einstellungen);
+/** How the pause countdown field is read: [text, is it an error]. */
+function zeitHinweis(v) {
+  const pz = WK.pauseLesen(v);
+  if (!String(v ?? '').trim()) return ['Ohne Countdown', false];
+  if (!pz) return ['Nicht lesbar – bitte Minuten (z. B. 15) oder Uhrzeit (z. B. 21:15)', true];
+  return [pz.minuten ? `Zählt ${String(pz.minuten).replace('.', ',')} Min. ab dem Einblenden herunter` : `Zählt bis ${pz.text} Uhr herunter`, false];
+}
 function renderFormular() {
   const g = auswahl && grafik(auswahl);
   const card = $('#formCard');
@@ -89,7 +96,15 @@ function renderFormular() {
   const felder = t.felder.map(([k, label, art]) => {
     const v = g.felder[k];
     if (art === 'bool') return `<label class="check"><input type="checkbox" data-feld="${k}" id="f_${k}" ${v ? 'checked' : ''}>${esc(label)}</label>`;
-    if (art === 'bg') return `<label class="f">${esc(label)}<select data-feld="${k}" id="f_${k}"><option value="nacht"${v !== 'plakat' ? ' selected' : ''}>Nachtblau</option><option value="plakat"${v === 'plakat' ? ' selected' : ''}>Plakat (unscharf)</option></select></label>`;
+    if (art === 'bg') {
+      const w = WK.HINTERGRUENDE[v] ? v : 'nacht';
+      return `<label class="f">${esc(label)}<select data-feld="${k}" id="f_${k}">${Object.entries(WK.HINTERGRUENDE).map(([x, t]) => `<option value="${x}"${w === x ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    }
+    if (art === 'zeit') {
+      // pause countdown: minutes (counted from going on air) or a time of day; shows how it is read
+      const [info, fehler] = zeitHinweis(v);
+      return `<label class="f wide">${esc(label)}<input type="text" data-feld="${k}" id="f_${k}" value="${esc(v)}" placeholder="z. B. 15 oder 21:15" spellcheck="false"><span class="hint${fehler ? ' bad' : ''}" data-zeit-hinweis>${esc(info)}</span></label>`;
+    }
     if (art === 'ausr') {
       // empty = follow the default from the settings page („Bauchbinden“); the Opener is centered by default
       const std = WK.AUSRICHTUNGEN[WK.standardAusrichtung(g.typ, entwurf.einstellungen)];
@@ -121,7 +136,11 @@ function renderFormular() {
 $('#formCard').addEventListener('input', (e) => {
   const g = grafik(auswahl); if (!g) return;
   const el = e.target;
-  if (el.dataset.feld) g.felder[el.dataset.feld] = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.feld) {
+    g.felder[el.dataset.feld] = el.type === 'checkbox' ? el.checked : el.value;
+    const h = el.parentElement.querySelector('[data-zeit-hinweis]');
+    if (h) { const [info, fehler] = zeitHinweis(el.value); h.textContent = info; h.classList.toggle('bad', fehler); }
+  }
   else if (el.dataset.meta === 'name') g.name = el.value;
   else if (el.dataset.meta === 'standzeit') g.standzeit = Math.max(0, Number(el.value) || 0);
   else if (el.dataset.meta === 'kuerzel') { g.kuerzel = el.value.trim().toLowerCase(); pruefeKuerzel(); }

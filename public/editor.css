@@ -94,6 +94,7 @@ input:focus,select:focus{border-color:var(--gold);outline:none}
 .confirm{display:none;align-items:center;gap:8px;color:#ffb4ab}
 .confirm.zeigen{display:inline-flex}
 .hint{font-size:12px;color:var(--fg-dim)}
+.hint.bad{color:var(--warn)}
 .empty{padding:40px;text-align:center;color:var(--fg-dim)}
 
 /* live column */
