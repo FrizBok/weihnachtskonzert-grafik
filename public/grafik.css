@@ -330,6 +330,12 @@
 .cd-null .cd-zeit,.cd-ohne .cd-zeit,.cd-null .cd-titel,.cd-null .cd-sub{display:none}
 .cd-null .cd-los,.cd-ohne .cd-los{display:block}
 
+/* recipient logo (Kinderträume e.V.) on a light tile, top right of fullscreen boards */
+.fs-partner{position:absolute;top:44px;right:72px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fs-partner-label{font-family:var(--font-sans);font-weight:500;font-size:17px;letter-spacing:5px;padding-left:5px;text-transform:uppercase;color:var(--cream);text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.fs-partner-kachel{background:#fff8e6;border-radius:10px;padding:12px 16px;box-shadow:0 0 0 2px rgba(226,187,102,.75),0 8px 26px rgba(0,0,0,.45)}
+.fs-partner-kachel img{display:block;width:230px;height:auto}
+
 /* ================= Pause countdown (inside the Pausentafel) ================= */
 .fs-extras.mit-uhr{gap:90px}
 .fs-extras .pz{min-width:440px;align-items:center;text-align:center}

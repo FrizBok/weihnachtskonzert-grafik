@@ -43,6 +43,8 @@ function speichereDaten() {
 // Fills in what older daten.json files lack (Kürzel, Companion settings, footer).
 function normalisiere(d) {
   companion.kuerzelVergeben(d.grafiken);
+  // fullscreen boards from before the recipient logo show it unless switched off
+  for (const g of d.grafiken) if (/^fs-/.test(g.typ) && g.felder && !('zeigeLogo' in g.felder)) g.felder.zeigeLogo = true;
   if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
   const alt = d.einstellungen.spendenEcke;
