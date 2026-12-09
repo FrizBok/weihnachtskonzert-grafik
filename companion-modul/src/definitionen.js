@@ -59,6 +59,7 @@ export function variablenDefinitionen(grafiken) {
 		countdown_bis: { name: 'Countdown: Zielzeit, z. B. 18:00' },
 		countdown_tafel: { name: 'Countdown-Tafel ("an" / "aus")' },
 		spendenqr: { name: 'QR-Code-Ecke ("an" / "aus")' },
+		qr_groesse: { name: 'Größe der QR-Code-Ecke, z. B. 120 %' },
 		spendenstand: { name: 'Spendenstand formatiert, z. B. 12.480 €' },
 		spendenstand_zahl: { name: 'Spendenstand als Zahl' },
 		verbunden: { name: 'Verbindung zum Grafik-Server ("ja" / "nein")' },
@@ -82,6 +83,7 @@ export function variablenWerte(z, verbunden, jetzt = Date.now()) {
 		countdown_bis: ziel ? new Date(ziel).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '',
 		countdown_tafel: z.live?.countdown ? 'an' : 'aus',
 		spendenqr: z.live?.spendenQr ? 'an' : 'aus',
+		qr_groesse: `${Number(z.daten?.einstellungen?.spendenEcke?.qrGroesse) || 100} %`,
 		spendenstand: euro(gesamt),
 		spendenstand_zahl: gesamt,
 		verbunden: verbunden ? 'ja' : 'nein',
@@ -202,6 +204,24 @@ export function aktionen({ grafiken, steuere }) {
 				MODUS,
 			],
 			callback: async (a) => steuere(`${OPTION_PFAD[a.options.option] || OPTION_PFAD.skala}/${a.options.modus || 'toggle'}`),
+		},
+		qr_groesse: {
+			name: 'QR-Code-Ecke: Größe',
+			description: 'Macht den QR-Code in der Ecke live größer oder kleiner (in 10-%-Schritten, 50 bis 250 %) oder setzt eine feste Größe.',
+			options: [
+				{ id: 'art', type: 'dropdown', label: 'Aktion', default: 'plus', choices: [
+					{ id: 'plus', label: 'Größer (+10 %)' },
+					{ id: 'minus', label: 'Kleiner (−10 %)' },
+					{ id: 'wert', label: 'Feste Größe' },
+					{ id: 'standard', label: 'Normal (100 %)' },
+				] },
+				{ id: 'prozent', type: 'number', label: 'Größe in %', default: 150, min: 50, max: 250, step: 5, isVisibleExpression: `$(options:art) == 'wert'` },
+			],
+			callback: async (a) => {
+				const o = a.options
+				const wert = o.art === 'wert' ? Math.min(250, Math.max(50, Math.round(Number(o.prozent) || 100))) : ['plus', 'minus', 'standard'].includes(o.art) ? o.art : 'plus'
+				await steuere(`/api/spendenqr/groesse/${wert}`)
+			},
 		},
 	}
 }
@@ -464,6 +484,22 @@ export function presets(grafiken, label) {
 			feedbacks: [{ feedbackId: 'ecke_option', options: { option }, bgcolor: FARBE.gold, color: FARBE.nacht }],
 		})
 	}
+	for (const [art, text, name] of [
+		['minus', 'QR −', 'QR-Code-Ecke kleiner (−10 %)'],
+		['plus', 'QR +', 'QR-Code-Ecke größer (+10 %)'],
+	]) {
+		defs[`qr_groesse_${art}`] = taste({
+			name,
+			keywords: ['QR', 'Größe', 'Spenden'],
+			icon: 'fs-qr',
+			text: `${text}\n$(${label}:qr_groesse)`,
+			color: FARBE.creme,
+			bgcolor: FARBE.nacht,
+			vorschau: `${text} 100 %`,
+			steps: [{ down: [{ actionId: 'qr_groesse', options: { art, prozent: 150 } }], up: [] }],
+			feedbacks: [],
+		})
+	}
 	defs.anzeige_live = taste({
 		name: 'Anzeige: was ist live?',
 		icon: 'live',
@@ -488,7 +524,7 @@ export function presets(grafiken, label) {
 	const struktur = [
 		{ id: 'bauchbinden', name: 'Bauchbinden', description: 'Aktuelle Bauchbinden aus dem Grafik-Editor', definitions: bauchbinden },
 		{ id: 'vollbild', name: 'Vollbild-Grafiken', description: 'QR-Code, Spendenstand, Pause, Ende', definitions: vollbilder },
-		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'spendenqr', 'ecke_skala', 'ecke_transparent', 'ecke_qrtransparent', 'anzeige_live', 'anzeige_spenden'] },
+		{ id: 'steuerung', name: 'Steuerung & Anzeigen', definitions: ['aus', 'logo', 'spendenecke', 'spendenqr', 'ecke_skala', 'ecke_transparent', 'ecke_qrtransparent', 'qr_groesse_minus', 'qr_groesse_plus', 'anzeige_live', 'anzeige_spenden'] },
 		{ id: 'countdown', name: 'Countdown', description: 'Tafel ein/aus mit Restzeit, Countdown auf 5/10/15 Minuten stellen', definitions: ['countdown', 'countdown_5', 'countdown_10', 'countdown_15'] },
 	]
 	return { struktur, defs }

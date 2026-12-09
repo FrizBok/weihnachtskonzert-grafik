@@ -2,16 +2,16 @@
 
 ## Eigenes Companion-Modul (empfohlen)
 
-Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.6.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
+Im Ordner `companion-modul` liegt ein eigenes Modul für **Bitfocus Companion 5**: `weihnachtskonzert-grafik-1.7.0.tgz`. Am einfachsten lädst du es in den **Einstellungen** (⚙ oben rechts im Editor) mit „Companion-Modul herunterladen“ herunter, auch auf einem anderen Rechner im Netzwerk. Es hält eine Live-Verbindung zum Grafik-Server und zeigt in Companion immer die aktuellen Bauchbinden und Grafiken als fertige Tasten.
 
 **Installieren (einmalig):**
-1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.6.0.tgz` auswählen.
+1. Companion öffnen und links auf **Modules** gehen. Dort das Modul-Paket importieren („Import module package“) und `weihnachtskonzert-grafik-1.7.0.tgz` auswählen.
 2. Unter **Connections** die Verbindung **Weihnachtskonzert Grafik** hinzufügen. Rechner `127.0.0.1` und Port `8080` eintragen, wenn alles auf einem PC läuft.
 3. Die Verbindung wird grün, sobald der Grafik-Server läuft.
 
 **Tasten belegen:** Unter **Buttons → Presets → Weihnachtskonzert Grafik** stehen die Gruppen *Bauchbinden*, *Vollbild-Grafiken* und *Steuerung & Anzeigen*. Eine Taste einfach aufs Stream Deck ziehen.
 - Grafik-Tasten: drücken blendet ein, nochmal drücken blendet aus. Rot, solange live.
-- **AUS** blendet alles aus, **LOGO** schaltet die Logo-Ecke (rot, wenn an), **SPENDEN ECKE** den Spendenstand mit Skala in der Ecke und **QR ECKE** den Spenden-QR-Code unten links (rot, wenn an). **SKALA** und **TRANSPARENT** ändern das Aussehen der Spendenstand-Ecke, **QR TRANSPARENT** das des QR-Codes (gold, wenn an).
+- **AUS** blendet alles aus, **LOGO** schaltet die Logo-Ecke (rot, wenn an), **SPENDEN ECKE** den Spendenstand mit Skala in der Ecke und **QR ECKE** den Spenden-QR-Code unten links (rot, wenn an). **SKALA** und **TRANSPARENT** ändern das Aussehen der Spendenstand-Ecke, **QR TRANSPARENT** das des QR-Codes (gold, wenn an). **QR −** und **QR +** machen den QR-Code in 10-%-Schritten kleiner oder größer und zeigen die aktuelle Größe (Modul ab 1.7.0).
 - Anzeige-Tasten zeigen, was gerade live ist, und den Spendenstand.
 
 Legst du im Editor eine Grafik an oder benennst sie um, ist sie sofort in den Presets. Belegte Tasten übernehmen neue Namen von selbst. Eine Hilfe steht in Companion direkt beim Modul (Fragezeichen-Symbol).
@@ -46,6 +46,8 @@ Pro Taste eine Press-Aktion **Generic HTTP: GET** mit dem Pfad:
 | Skala an/aus | `/api/spendenecke/skala/toggle` |
 | Transparent an/aus | `/api/spendenecke/transparent/toggle` |
 | QR-Code transparent an/aus | `/api/spendenqr/transparent/toggle` |
+| QR-Code größer / kleiner (10 %) | `/api/spendenqr/groesse/plus`, `/api/spendenqr/groesse/minus` |
+| QR-Code feste Größe (50–250 %) | `/api/spendenqr/groesse/150`, zurück mit `/api/spendenqr/groesse/standard` |
 
 Ohne `?toggle` blendet die Taste nur ein. Weitere Pfade: `/api/logo/an`, `/api/logo/aus`, `/api/spendenecke/an`, `/api/spendenecke/aus`.
 

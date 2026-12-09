@@ -185,16 +185,18 @@
 /* next to the donation corner (505 px wide) with a gap */
 /* next to the donation corner: the horizontal offset is set from its real width in ausgabe.html */
 .sq--unten-links.neben{bottom:110px}
-.sq-kachel{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 10px 7px}
-.sq-kachel.ohne-text{padding-bottom:10px}
+/* size: --sq-s from the settings (1 = 136 px code), scales code, padding and text, animated */
+.sq-kachel{position:relative;display:flex;flex-direction:column;align-items:center;
+  padding:max(6px,calc(10px * var(--sq-s,1))) max(6px,calc(10px * var(--sq-s,1))) max(5px,calc(7px * var(--sq-s,1)));transition:padding .6s var(--ease-in)}
+.sq-kachel.ohne-text{padding-bottom:max(6px,calc(10px * var(--sq-s,1)))}
 /* the ivory tile is its own layer, so "transparent" can fade it out */
 .sq-kasten{position:absolute;inset:0;background:var(--qr-bg,var(--ivory));border-radius:6px;transition:opacity .6s ease;
   box-shadow:0 0 0 2px var(--gold-400),0 0 22px rgba(240,208,132,.35),0 6px 18px rgba(0,0,0,.45)}
-.sq-code{position:relative;width:136px;height:136px;transition:filter .6s}
-.sq-code canvas{position:absolute;inset:0;width:136px;height:136px;image-rendering:pixelated;transition:opacity .6s ease}
+.sq-code{position:relative;width:calc(136px * var(--sq-s,1));height:calc(136px * var(--sq-s,1));transition:filter .6s,width .6s var(--ease-in),height .6s var(--ease-in)}
+.sq-code canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;transition:opacity .6s ease}
 .sq-code canvas[data-qr-hell]{opacity:0}
 /* short donation link under the code (from the settings) */
-.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:14px;letter-spacing:1px;color:var(--qr-fg,var(--night-800));text-align:center;margin-top:6px;white-space:nowrap;transition:color .6s,text-shadow .6s}
+.sq-text{position:relative;font-family:var(--font-sans);font-weight:600;font-size:max(12px,calc(14px * var(--sq-s,1)));letter-spacing:1px;color:var(--qr-fg,var(--night-800));text-align:center;margin-top:max(4px,calc(6px * var(--sq-s,1)));white-space:nowrap;transition:color .6s,text-shadow .6s,font-size .6s var(--ease-in),margin-top .6s var(--ease-in)}
 /* transparent: tile fades out, the code turns light (inverted), text and code get a soft shadow */
 .sq--transparent .sq-kasten{opacity:0}
 .sq--transparent .sq-code canvas[data-qr]{opacity:0}

@@ -186,3 +186,25 @@ test('live connection to the real graphics server, incl. reconnect', async () =>
 		fs.rmSync(tmp, { recursive: true, force: true })
 	}
 })
+
+test('QR corner size: variable, actions and presets', async () => {
+	const z = { daten: { grafiken: [], einstellungen: { spenden: {}, spendenEcke: { qrGroesse: 130 } } }, live: {} }
+	assert.strictEqual(def.variablenWerte(z, true).qr_groesse, '130 %')
+	assert.strictEqual(def.variablenWerte({ daten: { grafiken: [], einstellungen: { spenden: {} } }, live: {} }, true).qr_groesse, '100 %')
+	assert.ok('qr_groesse' in def.variablenDefinitionen([]))
+
+	const pfade = []
+	const a = def.aktionen({ grafiken: () => [], steuere: async (p) => pfade.push(p) })
+	await a.qr_groesse.callback({ options: { art: 'plus', prozent: 150 } })
+	await a.qr_groesse.callback({ options: { art: 'minus', prozent: 150 } })
+	await a.qr_groesse.callback({ options: { art: 'wert', prozent: 175 } })
+	await a.qr_groesse.callback({ options: { art: 'wert', prozent: 900 } })
+	await a.qr_groesse.callback({ options: { art: 'standard' } })
+	assert.deepStrictEqual(pfade, ['/api/spendenqr/groesse/plus', '/api/spendenqr/groesse/minus', '/api/spendenqr/groesse/175', '/api/spendenqr/groesse/250', '/api/spendenqr/groesse/standard'])
+
+	const { struktur, defs } = def.presets([], 'wk')
+	const steuerung = struktur.find((s) => s.id === 'steuerung').definitions
+	assert.ok(steuerung.includes('qr_groesse_plus') && steuerung.includes('qr_groesse_minus'))
+	assert.strictEqual(variante(defs.qr_groesse_plus, 'simple').style.text, 'QR +\n$(wk:qr_groesse)')
+	assert.deepStrictEqual(variante(defs.qr_groesse_minus, 'simple').steps[0].down[0], { actionId: 'qr_groesse', options: { art: 'minus', prozent: 150 } })
+})

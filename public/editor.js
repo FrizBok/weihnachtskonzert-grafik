@@ -272,6 +272,9 @@ $('#btnQr').addEventListener('click', () => {
 $('#btnSkala').addEventListener('click', () => api('GET', '/api/spendenecke/skala/toggle').catch((e) => toast(e.message, true)));
 $('#btnTransparent').addEventListener('click', () => api('GET', '/api/spendenecke/transparent/toggle').catch((e) => toast(e.message, true)));
 $('#btnQrTransparent').addEventListener('click', () => api('GET', '/api/spendenqr/transparent/toggle').catch((e) => toast(e.message, true)));
+$('#btnQrKleiner').addEventListener('click', () => api('GET', '/api/spendenqr/groesse/minus').catch((e) => toast(e.message, true)));
+$('#btnQrGroesser').addEventListener('click', () => api('GET', '/api/spendenqr/groesse/plus').catch((e) => toast(e.message, true)));
+$('#btnQrGroesse').addEventListener('click', () => api('GET', '/api/spendenqr/groesse/standard').catch((e) => toast(e.message, true)));
 
 // on/off switches (state shown by the switch and a green light) and option chips
 const ECK_NAMEN = { 'oben-links': 'oben links', 'oben-rechts': 'oben rechts', 'unten-rechts': 'unten rechts', 'unten-links': 'unten links' };
@@ -301,6 +304,10 @@ function renderLive() {
   chip('#btnSkala', ek.skala);
   chip('#btnTransparent', ek.transparent);
   chip('#btnQrTransparent', ek.qrTransparent);
+  const qg = Number(ek.qrGroesse) || 100;
+  $('#btnQrGroesse').textContent = `${qg} %`;
+  $('#btnQrKleiner').disabled = qg <= 50;
+  $('#btnQrGroesser').disabled = qg >= 250;
   $('#eckePos').textContent = ECK_NAMEN[ek.position] || '';
   $('#qrPos').textContent = ECK_NAMEN[ek.qrPosition] || '';
   const sel = auswahl && grafik(auswahl);

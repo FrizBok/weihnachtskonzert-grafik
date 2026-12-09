@@ -59,6 +59,8 @@ function renderFelder() {
   setze('#eFuss', entwurf.fusszeile);
   setze('#ePosition', entwurf.spendenEcke.position); setze('#eTitel', entwurf.spendenEcke.titel); setze('#eSkala', !!entwurf.spendenEcke.skala, 'checked');
   setze('#eTransparent', !!entwurf.spendenEcke.transparent, 'checked'); setze('#eQrPosition', entwurf.spendenEcke.qrPosition); setze('#eQrTransparent', !!entwurf.spendenEcke.qrTransparent, 'checked');
+  const qg = Number(entwurf.spendenEcke.qrGroesse) || 100;
+  setze('#eQrGroesse', qg); $('#eQrGroesseWert').textContent = `${qg} %`;
 }
 
 let qrFuer = null;
@@ -191,7 +193,10 @@ function renderCompanionListe() {
     zeile('Skala an/aus', '/api/spendenecke/skala/toggle', '', false) +
     zeile('Transparent an/aus', '/api/spendenecke/transparent/toggle', '', false) +
     zeile('QR-Code-Ecke an/aus', '/api/spendenqr/toggle', '', live.spendenQr) +
-    zeile('QR-Code transparent an/aus', '/api/spendenqr/transparent/toggle', '', false);
+    zeile('QR-Code transparent an/aus', '/api/spendenqr/transparent/toggle', '', false) +
+    zeile('QR-Code größer (+10 %)', '/api/spendenqr/groesse/plus', '', false) +
+    zeile('QR-Code kleiner (−10 %)', '/api/spendenqr/groesse/minus', '', false) +
+    zeile('QR-Code auf feste Größe, z. B. 150 %', '/api/spendenqr/groesse/150', '', false);
 }
 
 function renderSpeicherStatus() {
@@ -229,6 +234,18 @@ feld('#eSkala', (v) => { entwurf.spendenEcke.skala = v; });
 feld('#eTransparent', (v) => { entwurf.spendenEcke.transparent = v; });
 feld('#eQrPosition', (v) => { entwurf.spendenEcke.qrPosition = v; });
 feld('#eQrTransparent', (v) => { entwurf.spendenEcke.qrTransparent = v; });
+// QR size works live like the editor buttons: sent right away (saved by the server), not part of "Speichern"
+let qrGroesseTimer;
+function setzeQrGroesse(v) {
+  v = Math.min(250, Math.max(50, Math.round(Number(v) || 100)));
+  entwurf.spendenEcke.qrGroesse = v;
+  server.daten.einstellungen.spendenEcke = { ...server.daten.einstellungen.spendenEcke, qrGroesse: v };
+  renderAlles();
+  clearTimeout(qrGroesseTimer);
+  qrGroesseTimer = setTimeout(() => api('GET', `/api/spendenqr/groesse/${v}`).catch((e) => toast(e.message, true)), 120);
+}
+$('#eQrGroesse').addEventListener('input', (e) => setzeQrGroesse(e.target.value));
+$('#btnQrGroesseStandard').addEventListener('click', (e) => { e.preventDefault(); setzeQrGroesse(100); });
 
 // colours: picker and hex field stay in sync; a hex value only counts once it is complete
 function farbe(id, fn) {
