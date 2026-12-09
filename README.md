@@ -72,7 +72,7 @@ Der dritte Reiter oben rechts, **● Live**, ist für die Sendung gedacht. Oben 
 ## Grafiktypen
 
 Bauchbinden: Person · Titel/Lied · Opener · Spendenbinde (QR + Stand)
-Vollbild: QR-Code · Spendenstand (mit Ziel-Balken) · QR + Stand · Pausentafel · Endtafel. Als Hintergrund gibt es Nachtblau, Goldene Lichter (aufsteigendes Bokeh wie auf der Countdown-Tafel) oder das Plakat unscharf. Oben rechts steht auf Wunsch „zugunsten von“ mit dem Logo von Kinderträume e.V. (`public/img/kindertraeume.png`, Schalter pro Grafik).
+Vollbild: QR-Code · Spendenstand (mit Ziel-Balken) · QR + Stand · Pausentafel · Endtafel. Als Hintergrund gibt es Nachtblau, Goldene Lichter (aufsteigendes Bokeh wie auf der Countdown-Tafel) oder das Plakat unscharf. Neben dem THOMMYS-Logo steht auf Wunsch „zugunsten von“ mit dem Logo von Kinderträume e.V. in Gold (`public/img/kindertraeume.png`, Schalter pro Grafik).
 
 Die **Pausentafel** kann einen Pausen-Countdown zeigen („Weiter in 14:32“, darunter die Uhrzeit). Feld „Pausen-Countdown“: eine Zahl wie `15` zählt 15 Minuten ab dem Einblenden herunter, eine Uhrzeit wie `21:15` bis zu dieser Uhrzeit (Uhr des Grafik-Rechners); leer = ohne. Bei 0 steht dort „Weiter geht’s!“. Die Pausenmusik kommt aus OBS, die Tafel selbst hat keinen Ton.
 
