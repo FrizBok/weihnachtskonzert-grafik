@@ -25,7 +25,7 @@ function toast(text, fehler) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('zeigen'), fehler ? 5000 : 2200);
 }
 // the live view's columns are saved on their own (/api/liveansicht), so they never count as unsaved edits
-const ohneBetrag = (d) => { const c = clone(d); delete c.einstellungen.spenden.betrag; delete c.einstellungen.liveAnsicht; return JSON.stringify(c); };
+const ohneBetrag = (d) => { const c = clone(d); delete c.einstellungen.spenden.betrag; delete c.einstellungen.spenden.zusatz; delete c.einstellungen.liveAnsicht; return JSON.stringify(c); };
 const istDirty = () => server && entwurf && ohneBetrag(entwurf) !== ohneBetrag(server.daten);
 const grafik = (id, d = entwurf) => d.grafiken.find((g) => g.id === id);
 function grafikDirty(id) {
@@ -245,6 +245,7 @@ async function speichern() {
     await api('PUT', '/api/daten', stand);
     server.daten = clone(stand);
     server.daten.einstellungen.spenden.betrag = entwurf.einstellungen.spenden.betrag;
+    server.daten.einstellungen.spenden.zusatz = entwurf.einstellungen.spenden.zusatz;
     renderAlles();
     toast('Gespeichert');
     return true;
@@ -290,6 +291,7 @@ $('#btnTake').addEventListener('click', einblenden);
 $('#btnOff').addEventListener('click', ausblenden);
 $('#btnBug').addEventListener('click', () => api('POST', '/api/live', { bug: !server.live.bug }).catch((e) => toast(e.message, true)));
 $('#btnPartner').addEventListener('click', () => api('GET', '/api/partnerlogo/toggle').catch((e) => toast(e.message, true)));
+$('#btnAbruf').addEventListener('click', () => api('POST', '/api/spenden/abruf/toggle').catch((e) => toast(e.message, true)));
 $('#btnCountdown').addEventListener('click', () => api('POST', '/api/live', { countdown: !server.live.countdown }).catch((e) => toast(e.message, true)));
 $('#btnEcke').addEventListener('click', () => api('POST', '/api/live', { spendenEcke: !server.live.spendenEcke }).catch((e) => toast(e.message, true)));
 $('#btnQr').addEventListener('click', () => {
@@ -398,29 +400,56 @@ $('#cdOk').addEventListener('click', cdBestaetigen);
 // ---------- donations ----------
 // Link, goal, automatic source, Stream Deck and footer live on the settings page (einstellungen.html).
 // Here only the live total and the extra amount (e.g. the donation box on site).
-const sp = () => entwurf.einstellungen.spenden;
+const euroGenau = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n) + ' €';
 function renderSpenden() {
   const s = server.daten.einstellungen.spenden;
   const st = WK.stand(server.daten.einstellungen);
   $('#betragGross').textContent = euro(st.gesamt);
   $('#betragBar').style.width = st.prozent + '%';
   $('#betragSub').textContent = (st.ziel ? `${Math.floor(st.prozent)} % von ${euro(st.ziel)}` : 'Kein Ziel gesetzt') +
-    (Number(s.zusatz) ? ` · davon ${euro(s.zusatz)} Zusatz` : '');
+    (Number(s.zusatz) ? ` · davon ${euroGenau(Number(s.zusatz))} manuell` : '');
   renderAenderung();
   const z = $('#sZusatz');
-  if (document.activeElement !== z) z.value = sp().zusatz ?? '';
+  if (document.activeElement !== z && !zusatzGetippt) z.value = Number(s.zusatz) ? String(s.zusatz).replace('.', ',') : '';
 
   const ss = server.live.spendenStatus || {};
   const qs = s.quelle;
+  $('#abrufZeile').hidden = qs.art === 'manuell';
+  $('#abrufName').textContent = { paypal: 'PayPal-Abruf', betterplace: 'betterplace-Abruf' }[qs.art] || 'Automatischer Abruf';
+  schalter('#btnAbruf', s.abrufAktiv);
   const el = $('#srcStatus');
   el.hidden = qs.art === 'manuell';
+  if (!s.abrufAktiv) {
+    el.className = 'src-status';
+    el.textContent = 'Automatisch: aus – Stand bleibt, bis du den Abruf einschaltest';
+  } else {
   el.className = 'src-status ' + (ss.ok ? 'ok' : 'err');
   el.textContent = (ss.ok ? 'Automatisch: verbunden' : 'Automatisch: Fehler – ' + ss.meldung) + (ss.zeit ? ` · ${new Date(ss.zeit).toLocaleTimeString('de-DE')}` : '');
-  $('#quelleHinweis').textContent = qs.art === 'manuell' ? '' : 'Automatische Quelle aktiv: Ein eingetippter Betrag wird beim nächsten Abruf überschrieben. Bar-Spenden als Zusatzbetrag eintragen.';
+  }
+  $('#quelleHinweis').textContent = qs.art === 'manuell' ? '' : 'Automatische Quelle aktiv: „+ Hinzufügen“ und „− Abziehen“ landen unter „Manuell dazu“ und bleiben beim nächsten Abruf erhalten. „Stand setzen“ wird dagegen überschrieben.';
 }
-$('#sZusatz').addEventListener('input', (ev) => {
-  sp().zusatz = Math.max(0, Number(ev.target.value) || 0);
-  renderVorschau(); renderSpeicherStatus(); renderListe(); renderLive(); renderUebersicht();
+// Manual extra amount: saved on the server right away (not with „Speichern“), so the PayPal poll keeps it.
+let zusatzGetippt = false;
+$('#sZusatz').addEventListener('input', () => { zusatzGetippt = true; });
+async function setzeZusatz(wert) {
+  try {
+    await api('POST', '/api/spendenstand', { zusatz: wert });
+    zusatzGetippt = false; $('#sZusatz').blur();
+    toast(Number(wert) === 0 ? 'Manueller Betrag auf 0 € gesetzt' : 'Manueller Betrag gesetzt');
+  } catch (e) { toast(e.message, true); }
+}
+$('#btnZusatz').addEventListener('click', () => {
+  const t = $('#sZusatz').value.trim();
+  const n = t === '' ? 0 : (/^\s*[-−–]/.test(t) ? -1 : 1) * leseBetrag(t);
+  if (!Number.isFinite(n)) { toast('Bitte einen Betrag in Euro eingeben, z. B. 250 oder 37,50.', true); return; }
+  setzeZusatz(n);
+});
+$('#sZusatz').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnZusatz').click(); });
+$('#btnZusatzNull').addEventListener('click', () => {
+  const z = Number(server && server.daten.einstellungen.spenden.zusatz) || 0;
+  if (!z) { toast('Manueller Betrag ist schon 0 €'); return; }
+  if (!confirm(`Manuellen Betrag (${euroGenau(z)}) auf 0 € zurücksetzen?`)) return;
+  setzeZusatz(0);
 });
 
 async function setzeBetrag(wert) {
@@ -434,7 +463,6 @@ $('#btnBetrag').addEventListener('click', () => {
 });
 $('#inBetrag').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btnBetrag').click(); });
 // Add or subtract any amount (also with cents, e.g. 37,50). Nothing changes until it is confirmed.
-const euroGenau = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n) + ' €';
 /** Reads 37,50 / 37.50 / 1.250 / 1.250,50 like the server does (lib/spenden.js toNumber). */
 function leseBetrag(text) {
   let s = String(text).replace(/[^\d.,]/g, '');
@@ -451,11 +479,12 @@ function renderAenderung() {
   box.hidden = offeneAenderung == null;
   if (box.hidden || !server) return;
   const s = server.daten.einstellungen.spenden;
-  const alt = Number(s.betrag) || 0;
+  const alt = Math.round(((Number(s.betrag) || 0) + (Number(s.zusatz) || 0)) * 100) / 100;
   const neu = Math.round((alt + offeneAenderung) * 100) / 100;
   const zeichen = offeneAenderung < 0 ? '−' : '+';
+  const auto = s.quelle && s.quelle.art !== 'manuell';
   $('#aenderungText').innerHTML = `<b>${zeichen} ${euroGenau(Math.abs(offeneAenderung))}</b> ${offeneAenderung < 0 ? 'abziehen' : 'hinzufügen'}?<br>` +
-    `<span class="hint">${euroGenau(alt)} ${zeichen} ${euroGenau(Math.abs(offeneAenderung))} = <b>${euroGenau(neu)}</b>${Number(s.zusatz) ? ' (ohne Zusatzbetrag)' : ''}</span>`;
+    `<span class="hint">${euroGenau(alt)} ${zeichen} ${euroGenau(Math.abs(offeneAenderung))} = <b>${euroGenau(neu)}</b>${auto ? ' (bleibt beim PayPal-Abruf erhalten)' : ''}</span>`;
   $('#aenderungJa').disabled = neu < 0;
   if (neu < 0) $('#aenderungText').innerHTML += '<br><span class="fehler">Der Spendenstand kann nicht unter 0 € fallen.</span>';
 }
@@ -1019,10 +1048,8 @@ function verbinden() {
     server = neu;
     if (!entwurf || !warDirty) entwurf = clone(neu.daten);
     else {
-      // unsaved edits here: keep our graphics and extra amount, take everything else (settings page, total) from the server
-      const zusatz = entwurf.einstellungen.spenden.zusatz;
+      // unsaved edits here: keep our graphics, take all settings (incl. total and manual amount) from the server
       entwurf.einstellungen = clone(neu.daten.einstellungen);
-      entwurf.einstellungen.spenden.zusatz = zusatz;
     }
     renderAlles();
   }, () => { $('#connStatus').innerHTML = '<span class="dot err"></span><span>Server nicht erreichbar – läuft start.bat?</span>'; });

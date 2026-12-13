@@ -47,6 +47,13 @@ function normalisiere(d) {
   for (const g of d.grafiken) if (/^fs-/.test(g.typ) && g.felder && !('zeigeLogo' in g.felder)) g.felder.zeigeLogo = true;
   // live switch for the Kinderträume logo on fullscreen boards (on by default, saved)
   if (typeof d.einstellungen.partnerLogo !== 'boolean') d.einstellungen.partnerLogo = true;
+  // manual extra amount on top of the (automatic) total; older files may lack it or store a string
+  if (d.einstellungen.spenden) {
+    const z = Number(d.einstellungen.spenden.zusatz);
+    d.einstellungen.spenden.zusatz = Number.isFinite(z) ? Math.round(z * 100) / 100 : 0;
+    // automatic fetch (PayPal …) is off until switched on in the editor, also for older files
+    if (typeof d.einstellungen.spenden.abrufAktiv !== 'boolean') d.einstellungen.spenden.abrufAktiv = false;
+  }
   if (typeof d.einstellungen.fusszeile !== 'string') d.einstellungen.fusszeile = FUSSZEILE;
   d.einstellungen.companion = { ...companion.STANDARD, ...(d.einstellungen.companion || {}) };
   const alt = d.einstellungen.spendenEcke;
@@ -162,12 +169,26 @@ function setzeBetrag(betrag) {
   sendeZustand();
 }
 
+// Manual extra amount (cash, bank transfer …): added on top of the total and never touched by the
+// automatic source, so the PayPal poll can't wipe out what was added by hand. May be negative
+// (e.g. to take out a test donation), as long as the shown total stays at or above 0 €.
+function setzeZusatz(wert) {
+  const n = typeof wert === 'number' ? wert : spenden.toNumber(String(wert).replace(/^\s*[−–]/, '-'));
+  if (Number.isNaN(n)) throw new Error('Zusatzbetrag ist keine gültige Zahl.');
+  const z = Math.round(n * 100) / 100;
+  if ((Number(daten.einstellungen.spenden.betrag) || 0) + z < 0) throw new Error('Der Spendenstand kann nicht unter 0 € fallen.');
+  daten.einstellungen.spenden.zusatz = z;
+  speichereDaten();
+  sendeZustand();
+}
+const automatisch = () => { const q = daten.einstellungen.spenden.quelle; return !!q && q.art !== 'manuell'; };
+
 // ---------- donation polling ----------
 let pollTimer = null;
 let letzterAbruf = 0;
 async function abfragen() {
   const q = daten.einstellungen.spenden.quelle;
-  if (!q || q.art === 'manuell') return;
+  if (!q || q.art === 'manuell' || !daten.einstellungen.spenden.abrufAktiv) return;
   // never hit PayPal more often than every 20 s, even with "Jetzt abrufen"
   if (q.art === 'paypal' && Date.now() - letzterAbruf < 20000) return;
   letzterAbruf = Date.now();
@@ -191,6 +212,10 @@ function planeAbfrage() {
   const q = daten.einstellungen.spenden.quelle;
   if (!q || q.art === 'manuell') {
     live.spendenStatus = { ok: true, zeit: null, meldung: 'Manuell' };
+    return;
+  }
+  if (!daten.einstellungen.spenden.abrufAktiv) {
+    live.spendenStatus = { ok: true, zeit: null, meldung: 'Abruf aus' };
     return;
   }
   const sek = spenden.intervall(q);
@@ -259,6 +284,10 @@ async function route(req, res) {
     // The donation total is owned by /api/spendenstand and the poller, never by an editor save;
     // the donation corner's look by the settings page and /api/spendenecke/…
     neu.einstellungen.spenden.betrag = daten.einstellungen.spenden.betrag;
+    // likewise the manual extra amount (set via /api/spendenstand, so a stale editor can't undo it)
+    neu.einstellungen.spenden.zusatz = daten.einstellungen.spenden.zusatz;
+    // and the on/off switch of the automatic fetch (/api/spenden/abruf/…)
+    neu.einstellungen.spenden.abrufAktiv = daten.einstellungen.spenden.abrufAktiv;
     // The countdown is owned by /api/countdown (set only on „Bestätigen“).
     neu.einstellungen.countdown = daten.einstellungen.countdown;
     neu.einstellungen.spendenEcke = daten.einstellungen.spendenEcke;
@@ -436,19 +465,25 @@ async function route(req, res) {
     return json(res, 200, { ziel: z, rest: z ? Math.max(0, Math.ceil((z - Date.now()) / 1000)) : null, an: live.countdown });
   }
 
-  // Donation total: GET ?betrag=… or POST {betrag} or POST {plus: 50}
+  // Donation total: GET ?betrag=… / ?plus=… / ?zusatz=…, or POST {betrag} / {plus: 50} / {zusatz: 300}.
+  // With an automatic source (PayPal …) "plus" goes into the manual extra amount, so the next poll keeps it.
   if (p === '/api/spendenstand') {
-    if (m === 'GET' && !url.searchParams.has('betrag') && !url.searchParams.has('plus')) {
+    const stand = () => {
       const s = daten.einstellungen.spenden;
-      return json(res, 200, { betrag: s.betrag, zusatz: s.zusatz || 0, gesamt: s.betrag + (s.zusatz || 0), ziel: s.ziel });
-    }
-    const b = m === 'POST' ? await body(req) : Object.fromEntries(url.searchParams);
+      const zusatz = Number(s.zusatz) || 0;
+      return { betrag: s.betrag, zusatz, gesamt: Math.round((s.betrag + zusatz) * 100) / 100, ziel: s.ziel };
+    };
+    const q = url.searchParams;
+    if (m === 'GET' && !q.has('betrag') && !q.has('plus') && !q.has('zusatz')) return json(res, 200, stand());
+    const b = m === 'POST' ? await body(req) : Object.fromEntries(q);
     if (b.plus != null) {
-      const plus = spenden.toNumber(String(b.plus));
+      const plus = spenden.toNumber(String(b.plus).replace(/^\s*[−–]/, '-'));
       if (Number.isNaN(plus)) return json(res, 400, { fehler: 'plus ist keine Zahl.' });
-      setzeBetrag(daten.einstellungen.spenden.betrag + plus);
-    } else setzeBetrag(b.betrag);
-    return json(res, 200, { ok: true, betrag: daten.einstellungen.spenden.betrag });
+      if (automatisch()) setzeZusatz((Number(daten.einstellungen.spenden.zusatz) || 0) + plus);
+      else setzeBetrag(daten.einstellungen.spenden.betrag + plus);
+    } else if (b.zusatz != null) setzeZusatz(b.zusatz);
+    else setzeBetrag(b.betrag);
+    return json(res, 200, { ok: true, ...stand() });
   }
 
   if (p === '/api/spenden/test' && m === 'POST') {
@@ -462,6 +497,15 @@ async function route(req, res) {
     const test = companion.erstelleMelder();
     const st = await test.melde(einst, companionWerte(), true);
     return json(res, 200, st);
+  }
+  // Automatic fetch on/off (link stays saved): /api/spenden/abruf/toggle, /an, /aus (GET for Companion)
+  if ((r = p.match(/^\/api\/spenden\/abruf\/(toggle|an|aus)$/))) {
+    const s = daten.einstellungen.spenden;
+    s.abrufAktiv = r[1] === 'toggle' ? !s.abrufAktiv : r[1] === 'an';
+    speichereDaten();
+    planeAbfrage();
+    sendeZustand();
+    return json(res, 200, { ok: true, abrufAktiv: s.abrufAktiv });
   }
   if (p === '/api/spenden/jetzt' && m === 'POST') { await abfragen(); return json(res, 200, { ok: true, live }); }
 

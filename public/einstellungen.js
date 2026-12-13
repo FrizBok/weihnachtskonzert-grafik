@@ -169,8 +169,10 @@ function renderStatus() {
   const ss = server.live.spendenStatus || {};
   const qs = server.daten.einstellungen.spenden.quelle;
   const el = $('#srcStatus');
-  el.className = 'src-status ' + (qs.art === 'manuell' ? '' : ss.ok ? 'ok' : 'err');
+  const aus = qs.art !== 'manuell' && !server.daten.einstellungen.spenden.abrufAktiv;
+  el.className = 'src-status ' + (qs.art === 'manuell' || aus ? '' : ss.ok ? 'ok' : 'err');
   el.textContent = qs.art === 'manuell' ? 'Manuell – den Betrag im Editor eintippen.' :
+    aus ? 'Abruf aus – im Editor beim Spendenstand mit dem Schalter einschalten. Der Link bleibt gespeichert.' :
     (ss.ok ? 'Verbunden' : 'Fehler: ' + ss.meldung) + (ss.ok && ss.anzahl != null ? ` · ${ss.anzahl} ${ss.anzahl === 1 ? 'Spende' : 'Spenden'}` : '') +
     (ss.zeit ? ` · ${new Date(ss.zeit).toLocaleTimeString('de-DE')}` : '') +
     ` · Stand ${euro(WK.stand(server.daten.einstellungen).gesamt)}`;
