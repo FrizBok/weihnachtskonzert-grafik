@@ -202,6 +202,72 @@ test('donation total: add and subtract odd amounts with cents, never below 0', a
   assert.strictEqual((await get('/api/spendenstand')).betrag, 125.2);
 });
 
+test('manual amounts survive the automatic poll (kept as extra amount on top)', async () => {
+  const http = require('http');
+  let quelleWert = 1000;
+  const quelle = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ sum: quelleWert })); });
+  await new Promise((r) => quelle.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${quelle.address().port}/`;
+  const warte = () => new Promise((r) => setTimeout(r, 300));
+  try {
+    await send('POST', '/api/spendenstand', { zusatz: 0 });
+    await send('POST', '/api/spendenstand', { betrag: 5 });
+    await send('PUT', '/api/einstellungen', { spenden: { quelle: { art: 'json', url, pfad: 'sum', intervall: 600 } } });
+    await warte();
+    // the link is saved, but fetching stays off until switched on
+    assert.strictEqual((await get('/api/daten')).daten.einstellungen.spenden.abrufAktiv, false);
+    assert.strictEqual((await get('/api/spendenstand')).betrag, 5);
+    assert.strictEqual((await get('/api/spenden/abruf/toggle')).abrufAktiv, true);
+    await warte();
+    assert.strictEqual((await get('/api/spendenstand')).betrag, 1000);
+    // "+ Hinzufügen" with an automatic source goes into the extra amount
+    await send('POST', '/api/spendenstand', { plus: 250 });
+    await get('/api/spendenstand?plus=-10,50');
+    let st = await get('/api/spendenstand');
+    assert.deepStrictEqual([st.betrag, st.zusatz, st.gesamt], [1000, 239.5, 1239.5]);
+    // next poll brings a new source total; the manual part stays
+    quelleWert = 1100;
+    await send('PUT', '/api/einstellungen', { spenden: { quelle: { intervall: 601 } } });
+    await warte();
+    st = await get('/api/spendenstand');
+    assert.deepStrictEqual([st.betrag, st.zusatz, st.gesamt], [1100, 239.5, 1339.5]);
+    // an editor save with a stale value doesn't undo it
+    const { daten } = await get('/api/daten');
+    daten.einstellungen.spenden.zusatz = 0;
+    await send('PUT', '/api/daten', daten);
+    assert.strictEqual((await get('/api/spendenstand')).zusatz, 239.5);
+    // can't take more than the shown total; correct and reset
+    assert.strictEqual((await send('POST', '/api/spendenstand', { plus: -5000 })).status, 400);
+    await send('POST', '/api/spendenstand', { zusatz: '300' });
+    assert.strictEqual((await get('/api/spendenstand')).gesamt, 1400);
+    await get('/api/spendenstand?zusatz=0');
+    assert.strictEqual((await get('/api/spendenstand')).zusatz, 0);
+    // switched off: the next fetch doesn't happen, the total stays
+    await get('/api/spenden/abruf/aus');
+    quelleWert = 2000;
+    await send('POST', '/api/spenden/jetzt');
+    assert.strictEqual((await get('/api/spendenstand')).betrag, 1100);
+    // an editor save can't flip the switch
+    const d2 = (await get('/api/daten')).daten;
+    d2.einstellungen.spenden.abrufAktiv = true;
+    await send('PUT', '/api/daten', d2);
+    assert.strictEqual((await get('/api/daten')).daten.einstellungen.spenden.abrufAktiv, false);
+  } finally {
+    await send('PUT', '/api/einstellungen', { spenden: { quelle: { art: 'manuell' } } });
+    quelle.close();
+  }
+});
+
+test('older daten.json without or with a text extra amount still loads', async () => {
+  const { daten } = await get('/api/daten');
+  delete daten.einstellungen.spenden.zusatz;
+  await send('POST', '/api/import', daten);
+  assert.strictEqual((await get('/api/spendenstand')).zusatz, 0);
+  daten.einstellungen.spenden.zusatz = '25';
+  await send('POST', '/api/import', daten);
+  assert.strictEqual((await get('/api/spendenstand')).gesamt, (await get('/api/spendenstand')).betrag + 25);
+});
+
 test('serves pages but not files outside public', async () => {
   assert.strictEqual((await fetch(base + '/ausgabe.html')).status, 200);
   assert.strictEqual((await fetch(base + '/fonts/Cinzel-700.woff2')).headers.get('content-type'), 'font/woff2');

@@ -134,6 +134,7 @@
 
       <div class="kasten k-spenden">
         <div class="kasten-kopf"><h3>Spendenstand</h3></div>
+        <div class="kasten-kopf" id="abrufZeile" hidden><span class="hint" id="abrufName" style="flex:1">PayPal-Abruf</span><button class="schalter" id="btnAbruf" role="switch" aria-checked="false" title="Automatischen Abruf (PayPal …) ein- und ausschalten. Der Link bleibt gespeichert, manuelle Beträge bleiben erhalten."><i></i><span>Aus</span></button></div>
         <div class="betrag" id="betragGross">–</div>
         <div class="bar-mini"><i id="betragBar"></i></div>
         <div class="betrag-sub" id="betragSub"></div>
@@ -150,12 +151,17 @@
         <div class="src-status" id="srcStatus" hidden></div>
         <p class="hint" id="quelleHinweis"></p>
         <details class="mehr" id="spendenMehr">
-          <summary>Stand setzen · Zusatzbetrag</summary>
+          <summary>Stand setzen · Manuell dazu</summary>
           <div class="inline">
             <input type="text" id="inBetrag" inputmode="decimal" placeholder="Neuer Stand in €" aria-label="Neuer Spendenstand in Euro">
             <button class="btn primary" id="btnBetrag">Setzen</button>
           </div>
-          <label class="f zusatz">Zusatzbetrag in € (z. B. Spendendose vor Ort, wird immer addiert)<input type="number" id="sZusatz" min="0" step="10"></label>
+          <label class="f zusatz">Manuell dazu in € (Bar, Überweisung, Spendendose; bleibt beim PayPal-Abruf erhalten)</label>
+          <div class="inline">
+            <input type="text" id="sZusatz" inputmode="decimal" placeholder="0" aria-label="Manuell dazu in Euro">
+            <button class="btn primary" id="btnZusatz">Setzen</button>
+            <button class="btn ghost" id="btnZusatzNull" title="Manuellen Betrag auf 0 € zurücksetzen">Auf 0</button>
+          </div>
         </details>
       </div>
 
